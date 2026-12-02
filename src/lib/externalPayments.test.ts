@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   CARD_ONLY,
+  DEFAULT_CRYPTO_MIN_USDT,
   availableMethods,
+  availableWebMethods,
   formatCountdown,
   isExternalPaymentId,
+  isTxHash,
+  normalizePaymentMethods,
   paymentReturnFailureReason,
   paypalFailureReason,
   shouldKeepPolling,
-  successPath
+  successPath,
+  type PaymentMethods
 } from "./externalPayments";
 
 describe("external payments helpers", () => {
@@ -47,10 +52,16 @@ describe("external payments helpers", () => {
   it("always offers card first, then only the enabled methods", () => {
     expect(availableMethods(CARD_ONLY)).toEqual(["card"]);
     expect(
-      availableMethods({ card: true, paypal: true, crypto: true, cryptoNetworks: [{ id: "tron-usdt", label: "x" }] })
+      availableMethods({
+        card: true,
+        paypal: true,
+        crypto: true,
+        cryptoNetworks: [{ id: "tron-usdt", label: "x" }],
+        cryptoMinUsdt: 5
+      })
     ).toEqual(["card", "paypal", "crypto"]);
     // Crypto switched on but no network configured: not offered.
-    expect(availableMethods({ card: true, paypal: false, crypto: true, cryptoNetworks: [] })).toEqual(["card"]);
+    expect(availableMethods({ card: true, paypal: false, crypto: true, cryptoNetworks: [], cryptoMinUsdt: 5 })).toEqual(["card"]);
   });
 
   it("accepts only our pp_/cx_ ids", () => {
@@ -79,6 +90,50 @@ describe("external payments helpers", () => {
     expect(shouldKeepPolling({ status: "completed", order: { id: 1 } }, 0)).toBe(false);
     expect(shouldKeepPolling({ status: "completed", order: null }, 3)).toBe(true);
     expect(shouldKeepPolling({ status: "completed", order: null }, 24)).toBe(false);
-    expect(shouldKeepPolling({ status: "underpaid" }, 0)).toBe(false);
+    // Review / underpaid wait for an admin (auto-denied after 2h), so keep watching.
+    expect(shouldKeepPolling({ status: "review" }, 0)).toBe(true);
+    expect(shouldKeepPolling({ status: "underpaid" }, 0)).toBe(true);
+    expect(shouldKeepPolling({ status: "denied" }, 0)).toBe(false);
+    expect(shouldKeepPolling({ status: "expired" }, 0)).toBe(false);
+  });
+
+  it("offers only card and crypto on the web, never PayPal", () => {
+    const all: PaymentMethods = { card: true, paypal: true, crypto: true, cryptoNetworks: [{ id: "bsc-usdt" as const, label: "x" }], cryptoMinUsdt: 5 };
+    expect(availableWebMethods(all)).toEqual(["card", "crypto"]);
+    expect(availableWebMethods({ ...all, crypto: false })).toEqual(["card"]);
+    expect(availableWebMethods(CARD_ONLY)).toEqual(["card"]);
+  });
+
+  it("reads /payments/methods defensively", () => {
+    expect(normalizePaymentMethods(null)).toEqual(CARD_ONLY);
+    expect(normalizePaymentMethods("nope")).toEqual(CARD_ONLY);
+    expect(
+      normalizePaymentMethods({
+        crypto: true,
+        cryptoNetworks: [{ id: "tron-usdt", label: "Tron" }, { id: "eth-usdt", label: "Eth" }, null],
+        cryptoMinUsdt: 10
+      })
+    ).toEqual({
+      card: true,
+      paypal: false,
+      crypto: true,
+      cryptoNetworks: [{ id: "tron-usdt", label: "Tron" }],
+      cryptoMinUsdt: 10
+    });
+    // Crypto on without a usable network is off; a bad minimum falls back to the default.
+    expect(normalizePaymentMethods({ crypto: true, cryptoNetworks: [], cryptoMinUsdt: -1 })).toMatchObject({
+      crypto: false,
+      cryptoMinUsdt: DEFAULT_CRYPTO_MIN_USDT
+    });
+  });
+
+  it("recognises a tx hash per network", () => {
+    const hex = "a".repeat(64);
+    expect(isTxHash("tron-usdt", hex)).toBe(true);
+    expect(isTxHash("tron-usdt", ` ${hex} `)).toBe(true);
+    expect(isTxHash("bsc-usdt", hex)).toBe(false);
+    expect(isTxHash("bsc-usdt", `0x${hex}`)).toBe(true);
+    expect(isTxHash("bsc-usdt", `0x${hex}0`)).toBe(false);
+    expect(isTxHash("tron-usdt", "not-a-hash")).toBe(false);
   });
 });

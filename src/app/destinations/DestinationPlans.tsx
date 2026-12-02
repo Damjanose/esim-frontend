@@ -1,5 +1,4 @@
 "use client";
-import { appPurchaseHref } from "@/lib/web-purchases";
 
 import { Globe2 } from "lucide-react";
 import Image from "next/image";
@@ -335,7 +334,7 @@ export function DestinationPlans({ countryCode, searchFilters }: DestinationPlan
                   {displayedPlans.map((plan, index) => (
                     <li key={plan.id}>
                       <PlanRow
-                        buyHref={appPurchaseHref(plan.id)}
+                        buyHref={`/checkout?package=${encodeURIComponent(plan.id)}`}
                         plan={plan}
                         tags={planRowTags(plan, { position: index })}
                       />

@@ -1,4 +1,3 @@
-import { appPurchaseHref } from "@/lib/web-purchases";
 import { safeResumePath } from "@/lib/externalPayments";
 import type { Metadata } from "next";
 import { AlertTriangle, LifeBuoy } from "lucide-react";
@@ -180,7 +179,7 @@ export default async function CheckoutFailedPage({
             ) : reason === "unpaid" && packageId ? (
               <LinkButton
                 className="w-full sm:flex-1"
-                href={appPurchaseHref(packageId)}
+                href={`/checkout?package=${encodeURIComponent(packageId)}`}
                 size="lg"
               >
                 Try again

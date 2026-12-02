@@ -11,8 +11,8 @@ const METHOD_COPY: Record<PaymentMethod, { title: string; hint: string; icon: Re
 };
 
 /**
- * Card / PayPal / Crypto as radio cards. Renders nothing when card is the only
- * option, so checkout looks exactly as before until another method is enabled.
+ * Card / Crypto radio cards. Renders nothing when card is the only
+ * option, so checkout looks card-only unless crypto is enabled.
  */
 export function PaymentMethodPicker({
   methods,
@@ -26,11 +26,12 @@ export function PaymentMethodPicker({
   disabled?: boolean;
 }) {
   if (methods.length < 2) return null;
+  const cols = methods.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3";
 
   return (
     <fieldset className="mb-6" disabled={disabled}>
       <legend className="sr-only">Payment method</legend>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className={`grid grid-cols-1 gap-2 ${cols}`}>
         {methods.map((method) => {
           const copy = METHOD_COPY[method];
           const selected = method === value;

@@ -4,12 +4,15 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Lottie from "lottie-react";
 import { brandedQrDataUrl } from "@/lib/brandedQr";
-import { AlertTriangle, Check, Copy } from "lucide-react";
+import { AlertTriangle, Check, Clock3, Copy } from "lucide-react";
 import { Button, LinkButton } from "@/app/components/Button";
-import { FIELD_INPUT_CLASSES, FIELD_LABEL_CLASSES } from "@/app/components/fieldClasses";
+import { FIELD_ERROR_CLASSES, FIELD_INPUT_CLASSES, FIELD_LABEL_CLASSES } from "@/app/components/fieldClasses";
 import {
+  DEFAULT_CRYPTO_MIN_USDT,
   NETWORK_COPY,
   formatCountdown,
+  isProvisioned,
+  isTxHash,
   shouldKeepPolling,
   successPath,
   targetBody,
@@ -18,17 +21,19 @@ import {
   type ExternalPayment
 } from "@/lib/externalPayments";
 import waitingAnimation from "@/../public/lottie/search-package.json";
+import { BinanceGuide } from "./BinanceGuide";
 
 const POLL_MS = 5000;
 
 /**
- * USDT to our own wallet. The backend gives each invoice a unique amount; its sweep spots
- * the transfer on-chain and provisions the eSIM, while this step polls the status and
- * moves on once it is ready. The buyer can close the page: the eSIM still arrives.
+ * USDT to our own wallet. The backend gives each invoice a unique amount; the buyer
+ * sends USDT (Step 1) and pastes their TX ID (Step 2), while a server-side sweep
+ * watches the chain as a fallback and provisions the eSIM once confirmed.
  */
 export function CryptoStep({
   target,
   networks,
+  minUsdt = DEFAULT_CRYPTO_MIN_USDT,
   signInPath,
   onStarted,
   onSettled,
@@ -36,6 +41,7 @@ export function CryptoStep({
 }: {
   target: ExternalCheckoutTarget;
   networks: Array<{ id: CryptoNetwork; label: string }>;
+  minUsdt?: number;
   signInPath: string;
   onStarted?: (payment: ExternalPayment) => void;
   /** The eSIM / top-up exists; called just before navigating to it. */
@@ -51,6 +57,12 @@ export function CryptoStep({
   // Polls since the payment completed without its eSIM yet (see shouldKeepPolling).
   const [setupPolls, setSetupPolls] = useState(0);
 
+  useEffect(() => {
+    if (!networks.some((option) => option.id === network) && networks[0]) {
+      setNetwork(networks[0].id);
+    }
+  }, [network, networks]);
+
   async function createInvoice() {
     setBusy(true);
     setError(null);
@@ -64,9 +76,17 @@ export function CryptoStep({
         window.location.assign(`/signin?next=${encodeURIComponent(signInPath)}`);
         return;
       }
-      const payload = (await response.json().catch(() => ({}))) as { data?: ExternalPayment; error?: string };
+      const payload = (await response.json().catch(() => ({}))) as {
+        data?: ExternalPayment;
+        error?: string;
+        code?: string;
+      };
       if (!response.ok || !payload.data?.crypto) {
-        setError(payload.error ?? "We could not create the crypto payment. Please try again.");
+        setError(
+          payload.code === "crypto_min_amount"
+            ? `This purchase is below the ${minUsdt} USDT crypto minimum. Please pay by card.`
+            : (payload.error ?? "We could not create the crypto payment. Please try again.")
+        );
         return;
       }
       setPayment(payload.data);
@@ -83,7 +103,7 @@ export function CryptoStep({
     (next: ExternalPayment) => {
       setPayment(next);
       if (next.status !== "completed") return;
-      if (next.order == null && next.topup == null) {
+      if (!isProvisioned(next)) {
         setSetupPolls((count) => count + 1);
         return;
       }
@@ -94,7 +114,7 @@ export function CryptoStep({
     [onSettled, router, target]
   );
 
-  // Poll while pending (the backend expires it), then briefly while the eSIM is set up.
+  // Poll while pending/review/underpaid (or briefly while a completed eSIM is set up).
   useEffect(() => {
     if (!payment || !shouldKeepPolling(payment, setupPolls)) return;
     let cancelled = false;
@@ -116,38 +136,58 @@ export function CryptoStep({
     return (
       <div className="space-y-4">
         <fieldset>
-          <legend className={FIELD_LABEL_CLASSES}>Network</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {networks.map((option) => (
-              <label
-                className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-bold transition-colors focus-within:ring-4 focus-within:ring-brandBlue/20 ${
-                  network === option.id
-                    ? "border-brandBlue bg-brandBlue/5 text-brandBlue"
-                    : "border-outline/70 text-onSurfaceVariant hover:border-brandBlue/50"
-                }`}
-                key={option.id}
-              >
-                <input
-                  checked={network === option.id}
-                  className="sr-only"
-                  name="crypto-network"
-                  onChange={() => setNetwork(option.id)}
-                  type="radio"
-                  value={option.id}
-                />
-                {option.label}
-              </label>
-            ))}
+          <legend className={FIELD_LABEL_CLASSES}>Choose the network your wallet sends USDT on</legend>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {networks.map((option) => {
+              const copy = NETWORK_COPY[option.id];
+              const selected = network === option.id;
+              return (
+                <label
+                  className={`flex cursor-pointer flex-col rounded-[16px] border px-4 py-3 transition-colors focus-within:ring-4 focus-within:ring-brandBlue/20 ${
+                    selected
+                      ? "border-brandBlue bg-brandBlue/5"
+                      : "border-outline/70 bg-surface hover:border-brandBlue/50"
+                  }`}
+                  key={option.id}
+                >
+                  <input
+                    checked={selected}
+                    className="sr-only"
+                    name="crypto-network"
+                    onChange={() => setNetwork(option.id)}
+                    type="radio"
+                    value={option.id}
+                  />
+                  <span className={`font-display text-sm font-black ${selected ? "text-brandBlue" : "text-brandInk"}`}>
+                    {copy.chain}
+                  </span>
+                  <span className="text-xs text-onSurfaceVariant">USDT · {copy.standard}</span>
+                </label>
+              );
+            })}
           </div>
         </fieldset>
+
+        <div className="flex items-start gap-2.5 rounded-[14px] bg-brandBlue/10 px-4 py-3 text-sm font-medium text-brandInk">
+          <Clock3 aria-hidden="true" className="mt-0.5 shrink-0 text-brandBlue" size={17} />
+          <span>Crypto purchases are confirmed within 2 hours once your payment goes through.</span>
+        </div>
+
         <p className="text-sm text-onSurfaceVariant">
-          We&apos;ll show an exact USDT amount and a wallet address. Send it from any wallet or exchange, and
-          your eSIM is set up automatically once the transfer confirms (usually about a minute).
+          The minimum crypto payment is {minUsdt} USDT. Smaller purchases can&apos;t be paid with crypto.
         </p>
-        <Button className="w-full" hero loading={busy} onClick={() => {
-          onSubmitPress?.();
-          void createInvoice();
-        }} size="lg" type="button">
+
+        <Button
+          className="w-full"
+          hero
+          loading={busy}
+          onClick={() => {
+            onSubmitPress?.();
+            void createInvoice();
+          }}
+          size="lg"
+          type="button"
+        >
           Pay with USDT
         </Button>
         {error ? <p className="text-sm font-semibold text-error">{error}</p> : null}
@@ -158,7 +198,10 @@ export function CryptoStep({
   return (
     <CryptoInvoice
       settingUp={shouldKeepPolling(payment, setupPolls)}
-      onRestart={() => setPayment(null)}
+      onRestart={() => {
+        setPayment(null);
+        setError(null);
+      }}
       onUpdate={finish}
       payment={{ ...payment, crypto: payment.crypto }}
     />
@@ -185,7 +228,7 @@ function CryptoInvoice({
   if (payment.status === "completed") {
     // Ready (eSIM / top-up exists) and still setting up both read as success; only a
     // completed payment whose setup polling ran out gets the "we'll finish it" copy.
-    const ready = payment.order != null || payment.topup != null;
+    const ready = isProvisioned(payment);
     const waiting = ready || settingUp;
     return (
       <StatusCard
@@ -204,90 +247,151 @@ function CryptoInvoice({
       </StatusCard>
     );
   }
+
   if (payment.status === "underpaid" || payment.status === "review") {
+    const until = crypto.reviewUntil ? new Date(crypto.reviewUntil) : null;
+    const time =
+      until && !Number.isNaN(until.getTime())
+        ? until.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        : null;
     return (
-      <StatusCard tone="warn" title="We need to check this payment">
-        {payment.status === "underpaid"
-          ? "The amount we received is less than the invoice. Contact support and we'll sort it out; don't send another payment."
-          : "We received a transfer we couldn't match automatically. Our team will check it shortly; don't send another payment."}
+      <StatusCard tone="warn" title="Pending confirmation">
+        <div className="mt-2 flex items-center gap-3">
+          <Lottie animationData={waitingAnimation} aria-hidden="true" className="h-12 w-12 shrink-0" loop />
+          <div className="space-y-1">
+            <p>
+              {payment.status === "underpaid"
+                ? "The amount received is less than requested. Our team will email you about it; don't send another payment."
+                : "Our team is checking your transfer. You'll get your eSIM as soon as it's confirmed."}
+            </p>
+            {time ? <p>If it isn&apos;t confirmed by {time}, the payment is declined.</p> : null}
+          </div>
+        </div>
         <Reference id={payment.paymentId} />
+        <LinkButton className="mt-4 w-full" href="/account" variant="tint">
+          Go to my eSIMs
+        </LinkButton>
       </StatusCard>
     );
   }
+
   if (payment.status !== "pending") {
+    const title =
+      payment.status === "denied"
+        ? "Payment declined"
+        : payment.status === "expired"
+          ? "This payment address has expired"
+          : "This payment request has closed";
+    const message =
+      payment.status === "denied"
+        ? "We couldn't confirm your transfer, so this payment was declined. Contact support if you sent the money."
+        : payment.status === "expired"
+          ? "This payment address has expired. Get a new one to pay."
+          : "If you already sent USDT, contact support with the reference below. Otherwise start a new payment.";
     return (
-      <StatusCard tone="warn" title="This payment request has closed">
-        If you already sent USDT, contact support with the reference below. Otherwise start a new payment.
+      <StatusCard tone="warn" title={title}>
+        {message}
         <Reference id={payment.paymentId} />
         <Button className="mt-4 w-full" onClick={onRestart} type="button" variant="tint">
-          Start a new crypto payment
+          Get a new address
         </Button>
       </StatusCard>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col items-center gap-5 rounded-[20px] border border-outline/70 bg-surface p-5 sm:flex-row sm:items-start">
-        {qr ? (
-          // Plain img: the QR is a data URI, which the image optimiser cannot process.
-          <img alt="Wallet address QR code" className="h-[168px] w-[168px] shrink-0 rounded-[12px]" src={qr} />
-        ) : (
-          <div className="h-[168px] w-[168px] shrink-0 animate-pulse rounded-[12px] bg-brandBlue/10" />
-        )}
-        <div className="w-full min-w-0 space-y-4">
-          <CopyField label={`Send exactly (USDT · ${copy.standard})`} value={crypto.payAmount} big />
-          <CopyField label={`To this ${copy.chain} address`} value={crypto.address} />
-          <p className="text-xs text-onSurfaceVariant">
-            {countdown ? (
-              <>
-                Reserved for <span className="font-mono font-bold text-brandInk">{countdown}</span>
-              </>
-            ) : (
-              "Time is up. A transfer sent just now still counts; we'll keep watching for a while."
-            )}
+    <div className="space-y-4">
+      <div className="rounded-[20px] border border-outline/70 bg-surface p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brandBlue text-xs font-black text-surface">
+              1
+            </span>
+            <h3 className="font-display text-base font-black text-brandInk">Send USDT on {copy.chain}</h3>
+          </div>
+          <p className={`text-xs font-bold ${countdown ? "text-brandBlue" : "text-error"}`}>
+            {countdown ? `Expires in ${countdown}` : "Time is up"}
           </p>
         </div>
+
+        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+          {qr ? (
+            // Plain img: the QR is a data URI, which the image optimiser cannot process.
+            <img alt="Wallet address QR code" className="h-[168px] w-[168px] shrink-0 rounded-[12px]" src={qr} />
+          ) : (
+            <div className="h-[168px] w-[168px] shrink-0 animate-pulse rounded-[12px] bg-brandBlue/10" />
+          )}
+          <div className="w-full min-w-0 space-y-4">
+            <CopyField label={`Send exactly (USDT · ${copy.standard})`} value={`${crypto.payAmount} ${crypto.token}`} copyValue={crypto.payAmount} big />
+            <CopyField label={`To this ${copy.chain} address`} value={crypto.address} />
+          </div>
+        </div>
+
+        <p className="mt-4 flex gap-2 rounded-[14px] bg-error/5 px-4 py-3 text-sm text-brandInk">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 shrink-0 text-error" size={16} />
+          <span>
+            Send only <strong>USDT</strong> on <strong>{copy.chain} ({copy.standard})</strong>, in one transfer, for
+            exactly this amount. Copy the amount: it identifies your payment. Other tokens or networks cannot be
+            recovered.
+          </span>
+        </p>
+
+        <div className="mt-3 flex items-start gap-2.5 rounded-[14px] bg-brandBlue/10 px-4 py-3 text-sm font-medium text-brandInk">
+          <Clock3 aria-hidden="true" className="mt-0.5 shrink-0 text-brandBlue" size={17} />
+          <span>Crypto purchases are confirmed within 2 hours once your payment goes through.</span>
+        </div>
+
+        {!countdown ? (
+          <p className="mt-3 text-xs text-onSurfaceVariant">
+            This address has expired. If you already sent the payment, keep this screen open or paste your TX ID below:
+            we&apos;re still watching for it.
+          </p>
+        ) : null}
       </div>
 
-      <p className="flex gap-2 rounded-[14px] bg-error/5 px-4 py-3 text-sm text-brandInk">
-        <AlertTriangle aria-hidden="true" className="mt-0.5 shrink-0 text-error" size={16} />
-        <span>
-          Send <strong>USDT</strong> on <strong>{copy.chain} ({copy.standard})</strong> only, and the exact amount
-          including the last digits; that&apos;s how we recognise your payment. Coins sent on another network can&apos;t
-          be recovered. If an exchange deducts a fee, send the amount plus the fee.
-        </span>
-      </p>
+      <BinanceGuide binanceNetwork={`${copy.chain} (${copy.standard.replace("-", "")})`} />
 
-      <div className="flex items-center gap-3 rounded-[14px] border border-outline/70 px-4 py-3">
+      <TxHashStep network={crypto.network} onUpdate={onUpdate} paymentId={payment.paymentId} />
+
+      <div className="flex items-center gap-3 rounded-[16px] border border-outline/70 px-4 py-3">
         <Lottie animationData={waitingAnimation} aria-hidden="true" className="h-12 w-12 shrink-0" loop />
         <p className="text-sm text-onSurfaceVariant">
-          Waiting for your transfer… You can leave this page; your eSIM will appear in your account once it
-          confirms.
+          Waiting for your transfer… Once your TX ID is verified, your eSIM is confirmed within 2 hours. You can leave
+          this page; your eSIM will appear in your account once it confirms.
         </p>
       </div>
 
-      <TxHashFallback onUpdate={onUpdate} paymentId={payment.paymentId} />
       <Reference id={payment.paymentId} />
     </div>
   );
 }
 
-/** For when the wallet rounded the amount, so automatic matching can't work. */
-function TxHashFallback({ paymentId, onUpdate }: { paymentId: string; onUpdate: (payment: ExternalPayment) => void }) {
-  const [open, setOpen] = useState(false);
+/** Step 2: Buyer pastes their TX ID so the backend can verify the transfer on-chain. */
+function TxHashStep({
+  network,
+  paymentId,
+  onUpdate
+}: {
+  network: CryptoNetwork;
+  paymentId: string;
+  onUpdate: (payment: ExternalPayment) => void;
+}) {
   const [txHash, setTxHash] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   async function submit() {
+    if (!isTxHash(network, txHash)) {
+      setMessage("That doesn't look like a transaction hash.");
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
       const response = await fetch(`/bff/payments/crypto/${encodeURIComponent(paymentId)}/tx`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tx_hash: txHash })
+        body: JSON.stringify({ tx_hash: txHash.trim() })
       });
       const payload = (await response.json().catch(() => ({}))) as { data?: ExternalPayment; error?: string };
       if (!response.ok || !payload.data) {
@@ -302,20 +406,18 @@ function TxHashFallback({ paymentId, onUpdate }: { paymentId: string; onUpdate: 
     }
   }
 
-  if (!open) {
-    return (
-      <button
-        className="text-sm font-bold text-brandBlue underline-offset-4 hover:underline"
-        onClick={() => setOpen(true)}
-        type="button"
-      >
-        Already sent a different amount? Paste your transaction hash
-      </button>
-    );
-  }
-
   return (
-    <div className="space-y-2">
+    <div className="space-y-3 rounded-[20px] border border-outline/70 bg-surface p-5">
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brandBlue text-xs font-black text-surface">
+          2
+        </span>
+        <h3 className="font-display text-base font-black text-brandInk">Paste your TX ID</h3>
+      </div>
+      <p className="text-sm text-onSurfaceVariant">
+        After sending, copy the transaction ID (TX ID / hash) from your wallet and paste it here so we can verify your
+        payment.
+      </p>
       <label className={FIELD_LABEL_CLASSES} htmlFor="crypto-tx-hash">
         Transaction hash (TxID)
       </label>
@@ -323,22 +425,36 @@ function TxHashFallback({ paymentId, onUpdate }: { paymentId: string; onUpdate: 
         <input
           autoComplete="off"
           className={`${FIELD_INPUT_CLASSES} font-mono`}
+          disabled={busy}
           id="crypto-tx-hash"
-          onChange={(event) => setTxHash(event.target.value)}
-          placeholder="0x… or 64 characters"
+          onChange={(event) => {
+            setTxHash(event.target.value);
+            setMessage(null);
+          }}
+          placeholder={network === "bsc-usdt" ? "0x… (66 characters)" : "64-character TxID"}
           spellCheck={false}
           value={txHash}
         />
         <Button disabled={!txHash.trim()} loading={busy} onClick={() => void submit()} type="button" variant="tint">
-          Check
+          Verify payment
         </Button>
       </div>
-      {message ? <p className="text-sm font-semibold text-error">{message}</p> : null}
+      {message ? <p className={FIELD_ERROR_CLASSES}>{message}</p> : null}
     </div>
   );
 }
 
-function CopyField({ label, value, big = false }: { label: string; value: string; big?: boolean }) {
+function CopyField({
+  label,
+  value,
+  copyValue = value,
+  big = false
+}: {
+  label: string;
+  value: string;
+  copyValue?: string;
+  big?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   return (
     <div>
@@ -353,7 +469,7 @@ function CopyField({ label, value, big = false }: { label: string; value: string
           aria-label={`Copy ${label}`}
           className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brandBlue/10 text-brandBlue hover:bg-brandBlue/20"
           onClick={() => {
-            void navigator.clipboard?.writeText(value).then(() => {
+            void navigator.clipboard?.writeText(copyValue).then(() => {
               setCopied(true);
               window.setTimeout(() => setCopied(false), 1500);
             });

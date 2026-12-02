@@ -10,7 +10,7 @@ import {
   trackGaEvent,
   writePendingTopupPurchase
 } from "@/lib/analytics";
-import { availableMethods, type PaymentMethod } from "@/lib/externalPayments";
+import { availableWebMethods, type PaymentMethod } from "@/lib/externalPayments";
 import { planDurationText, planRowTags } from "@/lib/planRow";
 import { PaymentMethodPicker } from "../../checkout/PaymentMethodPicker";
 import { usePaymentMethods } from "../../checkout/usePaymentMethods";
@@ -24,8 +24,8 @@ export type TopupPackage = TopupOffer;
 
 /**
  * "Add more data": the backend's top-up offers as PlanRow-style rows (data disc,
- * days, tags, price). Card is a hosted Pokpay redirect (f019); PayPal redirects to
- * PayPal and returns via /checkout/paypal/return; crypto opens an inline USDT invoice.
+ * days, tags, price). Card is a hosted Pokpay redirect (f019); crypto opens an
+ * inline USDT invoice.
  * Every Top up is flat; the page's gradient, if any, is the usage card's Top up.
  */
 export function TopUpPanel({
@@ -42,18 +42,11 @@ export function TopUpPanel({
   const [error, setError] = useState<string | null>(null);
   const streakPct = useStreakRewardPct(orderId, packages[0]?.id ?? null);
   const paymentMethods = usePaymentMethods();
-  const methods = availableMethods(paymentMethods);
+  const methods = availableWebMethods(paymentMethods);
   const [method, setMethod] = useState<PaymentMethod>("card");
   const selectedMethod = methods.includes(method) ? method : "card";
   const [cryptoPackageId, setCryptoPackageId] = useState<string | null>(null);
 
-  // Back from PayPal's Cancel link: reopen PayPal and say nothing was charged.
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("paypal") === "cancelled") {
-      setMethod("paypal");
-      setError("You cancelled at PayPal, so nothing was charged. Pick a top-up to try again.");
-    }
-  }, []);
   // A list of offers beside the eSIM, so view_item_list: view_item would count every
   // usage check as a product view, unlike the app (one top-up screen opened).
   const viewItemList = useMemo(
@@ -81,41 +74,8 @@ export function TopUpPanel({
     trackMetaEvent("InitiateCheckout", { value: pending.value, currency: pending.currency, num_items: 1 });
   }
 
-  async function startPaypalTopup(packageId: string) {
-    setPendingId(packageId);
-    setError(null);
-    try {
-      const response = await fetch("/bff/payments/paypal/intent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ order_id: orderId, package_id: packageId })
-      });
-      if (response.status === 401) {
-        window.location.assign(`/signin?next=${encodeURIComponent(`/account/${orderId}`)}`);
-        return;
-      }
-      const payload = (await response.json().catch(() => ({}))) as {
-        data?: { approveUrl?: string; paymentId?: string; amountCents?: number; currency?: string };
-        error?: string;
-      };
-      if (!response.ok || !payload.data?.approveUrl) {
-        setPendingId(null);
-        setError(payload.error ?? "We could not start PayPal. Please try again.");
-        return;
-      }
-      const { paymentId, amountCents, currency } = payload.data;
-      stashPendingPurchase(packageId, paymentId, amountCents != null ? amountCents / 100 : undefined, currency);
-      window.location.assign(payload.data.approveUrl);
-    } catch {
-      setPendingId(null);
-      setError("We could not reach PayPal. Please try again.");
-    }
-  }
-
   function chooseTopup(packageId: string) {
-    if (selectedMethod === "paypal") {
-      void startPaypalTopup(packageId);
-    } else if (selectedMethod === "crypto") {
+    if (selectedMethod === "crypto") {
       setError(null);
       setCryptoPackageId(packageId);
     } else {
@@ -260,6 +220,7 @@ export function TopUpPanel({
             </button>
           </div>
           <CryptoStep
+            minUsdt={paymentMethods.cryptoMinUsdt}
             networks={paymentMethods.cryptoNetworks}
             onStarted={(payment) =>
               stashPendingPurchase(cryptoPackageId, payment.paymentId, payment.amountCents / 100, payment.currency)
@@ -275,11 +236,9 @@ export function TopUpPanel({
       {error ? <p className="mt-4 text-sm font-semibold text-error">{error}</p> : null}
 
       <p className="mt-4 text-xs text-onSurfaceVariant">
-        {selectedMethod === "paypal"
-          ? "You will be redirected to PayPal to approve the payment."
-          : selectedMethod === "crypto"
-            ? "Pick a top-up to get a USDT payment address."
-            : "You will be redirected to Pokpay to complete your payment securely."}
+        {selectedMethod === "crypto"
+          ? "Pick a top-up to get a USDT payment address."
+          : "You will be redirected to Pokpay to complete your payment securely."}
       </p>
     </section>
   );

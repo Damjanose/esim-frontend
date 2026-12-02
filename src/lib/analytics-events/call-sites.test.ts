@@ -69,11 +69,10 @@ describe("web analytics call sites", () => {
     expect(text).toContain('step: "payment_method"');
   });
 
-  it("sends pay_submit for the PayPal and crypto pay buttons, with their method", () => {
+  it("sends pay_submit for the crypto pay button, with its method (no PayPal on the web)", () => {
     const wizard = source("src/app/checkout/CheckoutWizard.tsx");
-    expect(wizard).toContain('paymentMethod: "paypal"');
+    expect(wizard).not.toContain('paymentMethod: "paypal"');
     expect(wizard).toContain('paymentMethod: "crypto"');
-    expect(source("src/app/checkout/steps/PaypalStep.tsx")).toContain("onSubmitPress");
     expect(source("src/app/checkout/steps/CryptoStep.tsx")).toContain("onSubmitPress");
   });
 });

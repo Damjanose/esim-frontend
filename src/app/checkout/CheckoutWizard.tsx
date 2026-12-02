@@ -6,7 +6,7 @@ import type { BillingAddress } from "@/app/bff/user/billing-address/route";
 import { clearChargedPayment, readChargedPayment, saveChargedPayment } from "@/lib/chargedPayment";
 import { reportClientError } from "@/lib/report-client-error";
 import { PAYMENT_TRUST_NOTE } from "@/lib/checkoutSummary";
-import { availableMethods, type PaymentMethod } from "@/lib/externalPayments";
+import { availableWebMethods, type PaymentMethod } from "@/lib/externalPayments";
 import { trackWebEvent } from "@/lib/analytics-events";
 import { RecoveryPanel } from "./RecoveryPanel";
 import { PaymentMethodPicker } from "./PaymentMethodPicker";
@@ -14,7 +14,6 @@ import { usePaymentMethods } from "./usePaymentMethods";
 import { BillingStep } from "./steps/BillingStep";
 import { CardStep } from "./steps/CardStep";
 import { CryptoStep } from "./steps/CryptoStep";
-import { PaypalStep } from "./steps/PaypalStep";
 
 type CountryOption = { code: string; name: string };
 
@@ -48,18 +47,9 @@ export function CheckoutWizard({
   const [billingLoaded, setBillingLoaded] = useState(false);
   const markBillingLoaded = useCallback(() => setBillingLoaded(true), []);
   const paymentMethods = usePaymentMethods();
-  const methods = availableMethods(paymentMethods);
+  const methods = availableWebMethods(paymentMethods);
   const [method, setMethod] = useState<PaymentMethod>("card");
-  const [paypalCancelled, setPaypalCancelled] = useState(false);
-  // Card is the default; coming back from PayPal's Cancel link reopens PayPal.
   const selectedMethod = methods.includes(method) ? method : "card";
-
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("paypal") === "cancelled") {
-      setMethod("paypal");
-      setPaypalCancelled(true);
-    }
-  }, []);
 
   // Creates (or re-creates) the payment intent as soon as the package/promo
   // are settled — there is no "Continue to payment" click anymore, so this
@@ -234,7 +224,7 @@ export function CheckoutWizard({
           noteClassName="lg:hidden"
           title={methods.length > 1 ? "Payment" : "Card details"}
         >
-          {selectedMethod === "card" ? <>{PAYMENT_TRUST_NOTE}</> : "Pay with PayPal or USDT; no card needed."}
+          {selectedMethod === "card" ? <>{PAYMENT_TRUST_NOTE}</> : "Pay with USDT; no card needed."}
         </StepHeading>
 
         {chargedId ? (
@@ -248,46 +238,41 @@ export function CheckoutWizard({
         ) : null}
 
         <div className={chargedId ? "hidden" : undefined}>
-        <PaymentMethodPicker disabled={disabled} methods={methods} onChange={setMethod} value={selectedMethod} />
+          <PaymentMethodPicker disabled={disabled} methods={methods} onChange={setMethod} value={selectedMethod} />
 
-        <div className={`mb-4 space-y-2 empty:hidden ${selectedMethod === "card" ? "" : "hidden"}`}>
-          {disabled ? (
-            <p className="text-sm text-onSurfaceVariant">Finish applying your partner code first.</p>
+          <div className={`mb-4 space-y-2 empty:hidden ${selectedMethod === "card" ? "" : "hidden"}`}>
+            {disabled ? (
+              <p className="text-sm text-onSurfaceVariant">Finish applying your partner code first.</p>
+            ) : null}
+            {creatingIntent && !paymentId ? (
+              <p className="text-sm text-onSurfaceVariant">Preparing secure payment…</p>
+            ) : null}
+            {intentError ? <p className="text-sm font-semibold text-error">{intentError}</p> : null}
+          </div>
+
+          {selectedMethod === "crypto" && billingAddress && !disabled ? (
+            <CryptoStep
+              minUsdt={paymentMethods.cryptoMinUsdt}
+              networks={paymentMethods.cryptoNetworks}
+              onSubmitPress={() =>
+                trackWebEvent({ type: "checkout_step", step: "pay_submit", paymentMethod: "crypto", packageId })
+              }
+              signInPath={`/checkout?package=${packageId}`}
+              target={{ kind: "package", packageId, promoCode }}
+            />
           ) : null}
-          {creatingIntent && !paymentId ? (
-            <p className="text-sm text-onSurfaceVariant">Preparing secure payment…</p>
+
+          {selectedMethod === "card" && paymentId && billingAddress && !chargedId ? (
+            <CardStep
+              billingAddress={billingAddress}
+              environment={environment}
+              onPaid={() => void handlePaid()}
+              onSubmitPress={() =>
+                trackWebEvent({ type: "checkout_step", step: "pay_submit", paymentMethod: "card", packageId })
+              }
+              paymentId={paymentId}
+            />
           ) : null}
-          {intentError ? <p className="text-sm font-semibold text-error">{intentError}</p> : null}
-
-        </div>
-
-        {selectedMethod === "paypal" && billingAddress && !disabled ? (
-          <PaypalStep
-            cancelled={paypalCancelled}
-            onSubmitPress={() => trackWebEvent({ type: "checkout_step", step: "pay_submit", paymentMethod: "paypal", packageId })}
-            signInPath={`/checkout?package=${packageId}`}
-            target={{ kind: "package", packageId, promoCode }}
-          />
-        ) : null}
-
-        {selectedMethod === "crypto" && billingAddress && !disabled ? (
-          <CryptoStep
-            networks={paymentMethods.cryptoNetworks}
-            onSubmitPress={() => trackWebEvent({ type: "checkout_step", step: "pay_submit", paymentMethod: "crypto", packageId })}
-            signInPath={`/checkout?package=${packageId}`}
-            target={{ kind: "package", packageId, promoCode }}
-          />
-        ) : null}
-
-        {selectedMethod === "card" && paymentId && billingAddress && !chargedId ? (
-          <CardStep
-            billingAddress={billingAddress}
-            environment={environment}
-            onPaid={() => void handlePaid()}
-            onSubmitPress={() => trackWebEvent({ type: "checkout_step", step: "pay_submit", paymentMethod: "card", packageId })}
-            paymentId={paymentId}
-          />
-        ) : null}
         </div>
       </section>
     </div>
