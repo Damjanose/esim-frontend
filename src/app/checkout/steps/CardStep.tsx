@@ -1,15 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Lottie from "lottie-react";
 import { usePOK, type PaymentErrorResponse } from "@nebula-ltd/pok-payments-js/react";
 import type { BillingAddress } from "@/app/bff/user/billing-address/route";
 import { Button } from "@/app/components/Button";
 import { FIELD_ERROR_CLASSES, FIELD_INPUT_CLASSES, FIELD_LABEL_CLASSES } from "@/app/components/fieldClasses";
 import {
+  cardBrandLabel,
+  detectCardBrand,
+  digitsOnly,
   formatCardNumber,
   formatExpiration,
+  formatSecurityCode,
   hasCardErrors,
+  validCardLengths,
   validateCard,
   type CardFieldErrors,
   type CardFormData
@@ -28,6 +33,7 @@ const EMPTY_CARD: CardFormData = { cardNumber: "", expiration: "", securityCode:
 function fieldErrorMessage(error: CardFieldErrors[keyof CardFieldErrors]): string | null {
   if (!error) return null;
   if (error === "required") return "This field is required.";
+  if (error === "expired") return "This card has expired.";
   return "Check this value.";
 }
 
@@ -75,6 +81,16 @@ export function CardStep({
   // payment — its docs don't guarantee single-invocation, and re-provisioning
   // is safe but re-navigating the wizard forward twice is not.
   const handledRef = useRef(false);
+
+  const brand = useMemo(() => detectCardBrand(card.cardNumber), [card.cardNumber]);
+  const numberHint = useMemo(() => {
+    const typed = digitsOnly(card.cardNumber).length;
+    if (typed === 0) return null;
+    const lengths = validCardLengths(brand);
+    const expected = lengths.length === 1 ? `${lengths[0]}` : lengths.join("/");
+    const label = cardBrandLabel(brand);
+    return label ? `${label} — ${typed}/${expected} digits` : `${typed} digits`;
+  }, [brand, card.cardNumber]);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -184,6 +200,14 @@ export function CardStep({
         </div>
       ) : null}
 
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-onSurfaceVariant">Accepted cards</span>
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-brandInk">
+          <span className="rounded-md border border-outline/70 bg-surfaceBright px-2 py-0.5">Visa</span>
+          <span className="rounded-md border border-outline/70 bg-surfaceBright px-2 py-0.5">Mastercard</span>
+        </div>
+      </div>
+
       <label className={FIELD_LABEL_CLASSES}>
         Card number
         <input
@@ -195,6 +219,7 @@ export function CardStep({
           placeholder="1234 5678 9012 3456"
           value={card.cardNumber}
         />
+        {numberHint ? <span className="mt-1 block text-xs text-onSurfaceVariant">{numberHint}</span> : null}
         {fieldErrors.cardNumber ? (
           <span className={FIELD_ERROR_CLASSES}>
             {fieldErrorMessage(fieldErrors.cardNumber)}
@@ -228,10 +253,8 @@ export function CardStep({
             className={CARD_INPUT_CLASSNAME}
             disabled={submitting}
             inputMode="numeric"
-            onChange={(event) =>
-              update("securityCode", (value) => value.replace(/\D/g, "").slice(0, 4))(event.target.value)
-            }
-            placeholder="123"
+            onChange={(event) => update("securityCode", (value) => formatSecurityCode(value, brand))(event.target.value)}
+            placeholder={brand === "amex" ? "1234" : "123"}
             value={card.securityCode}
           />
           {fieldErrors.securityCode ? (
