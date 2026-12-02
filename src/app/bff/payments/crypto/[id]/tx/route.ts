@@ -26,6 +26,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     })
   );
 
-  if (!attempt.ok) return errorJson(attempt.message, attempt.status, {}, attempt.cookies);
+  if (!attempt.ok) {
+    return errorJson(attempt.message, attempt.status, attempt.code ? { code: attempt.code } : {}, attempt.cookies);
+  }
   return successJson(attempt.data, attempt.cookies);
 }

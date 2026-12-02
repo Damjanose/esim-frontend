@@ -1,6 +1,7 @@
 /**
- * PayPal + crypto checkout (alongside Pokpay card). Shapes mirror the backend's
- * /payments/methods, /payments/paypal/*, /payments/crypto/* and /payments/external/:id.
+ * Crypto (USDT) + legacy PayPal checkout helpers (alongside Pokpay card).
+ * Shapes mirror the backend's /payments/methods, /payments/crypto/*,
+ * /payments/paypal/* and /payments/external/:id.
  */
 
 export type PaymentMethod = "card" | "paypal" | "crypto";
@@ -11,9 +12,19 @@ export type PaymentMethods = {
   paypal: boolean;
   crypto: boolean;
   cryptoNetworks: Array<{ id: CryptoNetwork; label: string }>;
+  /** Smallest crypto checkout the backend accepts, in USDT. */
+  cryptoMinUsdt: number;
 };
 
-export const CARD_ONLY: PaymentMethods = { card: true, paypal: false, crypto: false, cryptoNetworks: [] };
+export const DEFAULT_CRYPTO_MIN_USDT = 5;
+
+export const CARD_ONLY: PaymentMethods = {
+  card: true,
+  paypal: false,
+  crypto: false,
+  cryptoNetworks: [],
+  cryptoMinUsdt: DEFAULT_CRYPTO_MIN_USDT
+};
 
 export type ExternalPaymentStatus =
   | "pending"
@@ -22,7 +33,8 @@ export type ExternalPaymentStatus =
   | "underpaid"
   | "review"
   | "failed"
-  | "refunded";
+  | "refunded"
+  | "denied";
 
 export type ExternalPayment = {
   paymentId: string;
@@ -39,11 +51,33 @@ export type ExternalPayment = {
     expiresAt: string;
     qrUri: string;
     txHash: string | null;
+    /** While an admin reviews it: when it is denied if nobody confirms. */
+    reviewUntil?: string | null;
   };
   order?: { id: number | string } | null;
   topup?: unknown;
   provisioningError?: string | null;
 };
+
+/** Defensive read of /payments/methods: anything malformed means card only. */
+export function normalizePaymentMethods(raw: unknown): PaymentMethods {
+  if (!raw || typeof raw !== "object") return CARD_ONLY;
+  const value = raw as Partial<PaymentMethods>;
+  const networks = Array.isArray(value.cryptoNetworks)
+    ? value.cryptoNetworks.filter(
+        (n): n is { id: CryptoNetwork; label: string } =>
+          !!n && (n.id === "tron-usdt" || n.id === "bsc-usdt") && typeof n.label === "string"
+      )
+    : [];
+  const min = value.cryptoMinUsdt;
+  return {
+    card: true,
+    paypal: value.paypal === true,
+    crypto: value.crypto === true && networks.length > 0,
+    cryptoNetworks: networks,
+    cryptoMinUsdt: typeof min === "number" && Number.isFinite(min) && min > 0 ? min : DEFAULT_CRYPTO_MIN_USDT
+  };
+}
 
 /** What the picker offers, in display order. Card is always there. */
 export function availableMethods(methods: PaymentMethods): PaymentMethod[] {
@@ -52,6 +86,11 @@ export function availableMethods(methods: PaymentMethods): PaymentMethod[] {
     ...(methods.paypal ? (["paypal"] as const) : []),
     ...(methods.crypto && methods.cryptoNetworks.length > 0 ? (["crypto"] as const) : [])
   ];
+}
+
+/** Web checkout offers Card and Crypto only. */
+export function availableWebMethods(methods: PaymentMethods): PaymentMethod[] {
+  return ["card", ...(methods.crypto && methods.cryptoNetworks.length > 0 ? (["crypto"] as const) : [])];
 }
 
 /** Our payment ids for PayPal/crypto; anything else is never forwarded to the backend. */
@@ -63,6 +102,12 @@ export const NETWORK_COPY: Record<CryptoNetwork, { chain: string; standard: stri
   "tron-usdt": { chain: "Tron", standard: "TRC-20", explorerTx: "https://tronscan.org/#/transaction/" },
   "bsc-usdt": { chain: "BNB Smart Chain", standard: "BEP-20", explorerTx: "https://bscscan.com/tx/" }
 };
+
+/** A Tron tx id is 64 hex chars; a BSC tx hash is the same with a 0x prefix. */
+export function isTxHash(network: CryptoNetwork, value: string): boolean {
+  const trimmed = value.trim();
+  return network === "bsc-usdt" ? /^0x[0-9a-fA-F]{64}$/.test(trimmed) : /^(0x)?[0-9a-fA-F]{64}$/.test(trimmed);
+}
 
 /** "mm:ss" left until `expiresAt`, or null once it has passed. */
 export function formatCountdown(expiresAt: string, nowMs: number): string | null {
@@ -86,20 +131,25 @@ export function successPath(
   return orderId == null ? null : `/account/${encodeURIComponent(String(orderId))}?new=1`;
 }
 
+export function isProvisioned(payment: Pick<ExternalPayment, "order" | "topup">): boolean {
+  return payment.order != null || payment.topup != null;
+}
+
 /**
- * Whether polling should continue. Pending payments are watched until they settle; a
- * completed one whose eSIM isn't ready yet (the sweep is still buying it, or a transient
- * error) is retried for `maxSetupPolls` more polls before telling the buyer support will finish it.
+ * Whether polling should continue. Pending, review, and underpaid payments are watched
+ * until they settle; a completed one whose eSIM isn't ready yet (the sweep is still
+ * buying it, or a transient error) is retried for `maxSetupPolls` more polls before
+ * telling the buyer support will finish it.
  */
 export function shouldKeepPolling(
   payment: Pick<ExternalPayment, "status" | "order" | "topup">,
   setupPolls: number,
   maxSetupPolls = 24
 ): boolean {
-  if (payment.status === "pending") return true;
+  // Review / underpaid: an admin confirms or denies it (auto-denied after 2h), so keep watching.
+  if (payment.status === "pending" || payment.status === "review" || payment.status === "underpaid") return true;
   if (payment.status !== "completed") return false;
-  const ready = payment.order != null || payment.topup != null;
-  return !ready && setupPolls < maxSetupPolls;
+  return !isProvisioned(payment) && setupPolls < maxSetupPolls;
 }
 
 /** A plan purchase or a top-up of an existing eSIM; same body shape the BFF routes take. */
