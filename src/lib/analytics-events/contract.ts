@@ -12,6 +12,8 @@ export const CLIENT_EVENT_TYPES = [
   'promo_view',
   'promo_tap',
   'notification_open',
+  'referral_share',
+  'referral_link_open',
 ] as const;
 export type ClientEventType = (typeof CLIENT_EVENT_TYPES)[number];
 export type AnalyticsEventType = ClientEventType | 'app_open';
@@ -33,7 +35,7 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const FAILURE_CODES = ['declined', 'cancelled', 'timeout', 'auth_failed', 'provider_error', 'network', 'validation', 'other'] as const;
 export type FailureCode = (typeof FAILURE_CODES)[number];
 
-export const PROMO_KINDS = ['event_modal', 'promo_code', 'notification', 'game_reward'] as const;
+export const PROMO_KINDS = ['event_modal', 'promo_code', 'notification', 'game_reward', 'referral'] as const;
 export type PromoKind = (typeof PROMO_KINDS)[number];
 
 export const MAX_EVENTS_PER_BATCH = 20;
@@ -63,7 +65,9 @@ export type ClientEvent =
   | (Base & { type: 'checkout_step'; step: CheckoutStep; paymentMethod?: PaymentMethod | null; destination?: string | null; packageId?: string | null })
   | (Base & { type: 'payment_failed'; paymentMethod: PaymentMethod; failureCode: FailureCode })
   | (Base & { type: 'promo_view' | 'promo_tap'; promoKind: PromoKind; promoId: string })
-  | (Base & { type: 'notification_open'; promoId: string });
+  | (Base & { type: 'notification_open'; promoId: string })
+  | (Base & { type: 'referral_share'; channel: 'copy' | 'share' })
+  | (Base & { type: 'referral_link_open'; code: string });
 
 export type EventBatch = {
   contractVersion: number;
