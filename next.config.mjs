@@ -96,7 +96,7 @@ const nextConfig = {
       // Guessable brand URLs (from the brand SEO plan) point at the pages that
       // already cover them, instead of duplicate pages that would compete.
       { source: "/esim", destination: "/destinations", permanent: true },
-      // Holo post URLs; the Soro blog lives on /blog alone (posts at /blog?post=<slug>).
+      // Old Holo post URLs; the blog (Promts widget) lives on /blog alone.
       { source: "/blog/:slug", destination: "/blog", permanent: true },
       { source: "/how-esim-works", destination: "/travel/what-is-an-esim", permanent: true },
       {
