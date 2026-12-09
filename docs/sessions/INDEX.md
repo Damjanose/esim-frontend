@@ -148,3 +148,4 @@ Focus for this repo is **web**. Sessions should not load mobile or backend feedA
 | 2026-12-09 | [referral program web](2026-12-09_referral-program-web.md) | Web referral program: /r invite landing and ref_code cookie, checkout friend code and credit switch (intent gating, streak-before-credit), Invite tab gate, /xreferraly admin, /xinsightsy section, Terms text; fixes for stale card intent and streak double-count (f386-f397) |
 | 2026-12-09 | [Promts blog widget](2026-12-09_promts-blog-widget.md) | /blog now renders the Promts widget (data-site esim2you) instead of Soro, same mount-time script injection (f398) |
 | 2026-12-09 | [eSIMHub admin](2026-12-09_esimhub-admin.md) | /xsuppliery admin page + BFF for the eSIMHub supplier, Supplier column on /xpricing (f399) |
+| 2026-12-09 | [eSIMHub admin views](2026-12-09_esimhub-admin-views.md) | /xhubpricy via shared PricingTable, Supplier filter on /xloginy, eSIMHub orders card on /xsuppliery (f400) |
