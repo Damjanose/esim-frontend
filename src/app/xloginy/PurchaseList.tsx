@@ -99,6 +99,7 @@ export function PurchaseDetails({
         <DetailField label="Package ID" value={purchase.packageId} />
         <DetailField label="Order ID" value={purchase.id} />
         <DetailField label="Airalo order" value={String(purchase.airaloId)} />
+        {purchase.provider ? <DetailField label="Supplier" value={purchase.provider} /> : null}
         <DetailField
           label="Payment status"
           value={purchase.paymentStatus?.replaceAll("_", " ") ?? "Unavailable"}

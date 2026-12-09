@@ -14,6 +14,8 @@ export type Earnings = {
 export type Purchase = {
   id: string;
   airaloId: number;
+  /** Supplier of the order. Older backends omit it, so it only shows when present. */
+  provider?: string | null;
   userEmail: string;
   packageId: string;
   packageTitle: string | null;
