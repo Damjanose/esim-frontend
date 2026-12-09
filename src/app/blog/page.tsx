@@ -4,7 +4,7 @@ import { Navbar } from "../components/Navbar";
 import { CONTENT_EYEBROW, CONTENT_GUTTER, CONTENT_H1, CONTENT_TOP } from "../components/contentClasses";
 import { SiteFooter } from "../SiteFooter";
 import { absoluteUrl, createMetadata, siteName, siteUrl } from "@/lib/seo";
-import { SoroBlog } from "./SoroBlog";
+import { PromtsBlog } from "./PromtsBlog";
 
 const title = "Travel eSIM blog";
 const description =
@@ -12,7 +12,7 @@ const description =
 
 export const metadata: Metadata = createMetadata({ path: "/blog", title, description });
 
-// Posts come from the Soro embed in the browser; the page itself is static.
+// Posts come from the Promts widget in the browser; the page itself is static.
 export default function BlogIndexPage() {
   const url = absoluteUrl("/blog");
 
@@ -37,7 +37,7 @@ export default function BlogIndexPage() {
           <p className={CONTENT_EYEBROW}>Blog</p>
           <h1 className={`mt-3 max-w-4xl ${CONTENT_H1}`}>{title}</h1>
           <p className="mt-5 max-w-3xl text-base leading-7 text-onSurfaceVariant sm:text-lg sm:leading-8">{description}</p>
-          <SoroBlog />
+          <PromtsBlog />
         </div>
       </section>
       <SiteFooter />

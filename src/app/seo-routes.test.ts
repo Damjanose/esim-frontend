@@ -46,7 +46,7 @@ describe("Next SEO routes", () => {
       /sitemaps\/travel\.xml<\/loc>\s*<lastmod>2026-10-08T00:00:00\.000Z<\/lastmod>/
     );
 
-    // The Soro blog is one client-rendered page, so it sits in the static segment
+    // The blog (Promts widget) is one client-rendered page, so it sits in the static segment
     // and the old Holo blog.xml part is gone.
     expect(indexXml).not.toContain("/sitemaps/blog.xml");
     expect(sitemapEntriesFor("static").map((entry) => entry.url)).toContain("https://esim.uplisoft.com/blog");
