@@ -13,7 +13,7 @@ export type LegalDocument = {
 
 export const termsDocument = {
   title: "Terms of Service",
-  lastUpdated: "September 25, 2026",
+  lastUpdated: "December 9, 2026",
   sections: [
     {
       title: "Agreement",
@@ -61,6 +61,19 @@ export const termsDocument = {
       title: "Limitation of liability",
       paragraphs: [
         "To the maximum extent permitted by law, eSIM2you is not liable for indirect, incidental, special, consequential, or punitive damages, or loss of profits, data, or goodwill arising from use of the App or third-party connectivity services. Some jurisdictions do not allow certain limitations; in those cases our liability is limited to the fullest extent permitted."
+      ]
+    },
+    {
+      title: "Referral program",
+      paragraphs: [
+        "When you invite a friend with your referral code or link, your friend gets 10% off their first purchase, and you earn cashback of 10% of what your friend paid. Your friend's discount is limited by our minimum price for each plan. These are the current default amounts. They may change.",
+        "You earn one reward per invited friend. The reward applies only to that friend's first purchase. Later purchases by the same friend earn nothing.",
+        "Your cashback becomes usable 7 days after your friend's payment. Until then, it is pending.",
+        "Usable cashback is added to your eSIM2you credit. Credit has no cash value. You cannot withdraw, transfer, or exchange it for money.",
+        "You can use credit to pay for up to 50% of a purchase's list price. You pay the rest with another payment method.",
+        "Credit expires 12 months after it becomes usable. Expired credit is removed from your balance.",
+        "We cancel a referral and remove its credit if the friend's purchase is refunded. We also cancel referrals that we find to be abusive, such as fake accounts or referring yourself.",
+        "eSIM2you can change or end the referral program at any time. The amounts and periods in this section may change."
       ]
     },
     {
