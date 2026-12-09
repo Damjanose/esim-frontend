@@ -8,6 +8,7 @@ describe("ACCOUNT_NAV", () => {
       ["Account", "/profile"],
       ["Sign-in methods", "/profile?tab=signin"],
       ["Payments", "/profile?tab=payments"],
+      ["Invite friends", "/profile?tab=invite"],
       ["Support", "/profile?tab=support"],
       ["Legal", "/profile?tab=legal"]
     ]);
@@ -18,6 +19,9 @@ describe("profileTabFromParam", () => {
   it("accepts the known tabs and falls back to Account for anything else", () => {
     expect(profileTabFromParam(undefined)).toBe("account");
     expect(profileTabFromParam("signin")).toBe("signin");
+    expect(profileTabFromParam("invite")).toBe("account");
+    expect(profileTabFromParam("invite", { showInvite: false })).toBe("account");
+    expect(profileTabFromParam("invite", { showInvite: true })).toBe("invite");
     expect(profileTabFromParam(["legal", "support"])).toBe("legal");
     expect(profileTabFromParam("bogus")).toBe("account");
     expect(profileTabFromParam("")).toBe("account");

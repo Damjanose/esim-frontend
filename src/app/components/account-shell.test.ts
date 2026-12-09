@@ -38,6 +38,29 @@ describe("AccountShell", () => {
   });
 });
 
+describe("accountShellItems invite tab", () => {
+  const labels = (items: { label: string }[]) => items.map((item) => item.label);
+
+  it("leaves the invite tab out while the referral program is off", () => {
+    expect(labels(accountShellItems("esims"))).not.toContain("Invite friends");
+    expect(labels(accountShellItems("esims", { showInvite: false }))).not.toContain("Invite friends");
+  });
+
+  it("lists the invite tab between Payments and Support when showInvite is true", () => {
+    const items = accountShellItems("invite", { showInvite: true });
+    expect(labels(items)).toEqual([
+      "My eSIMs",
+      "Account",
+      "Sign-in methods",
+      "Payments",
+      "Invite friends",
+      "Support",
+      "Legal"
+    ]);
+    expect(items.filter((item) => item.current).map((item) => item.href)).toEqual(["/profile?tab=invite"]);
+  });
+});
+
 describe("SettingsGroup and SignOutButton", () => {
   it("groups rows in one hairline-split card with a caps label, rows at least 56px", () => {
     expect(group).toContain("divide-y divide-outline/60");

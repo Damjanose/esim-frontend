@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { profileTabFromParam } from "@/lib/accountNav";
 import { createMetadata } from "@/lib/seo";
+import { isReferralProgramEnabled } from "@/lib/referral/serverReferralAccount";
 import { fetchForPage } from "@/lib/server-session";
 import { ACCESS_COOKIE } from "@/lib/session";
 import { readEmailFromAccessToken } from "@/lib/session-identity";
@@ -26,7 +27,9 @@ export default async function ProfilePage({
   searchParams: Promise<{ tab?: string | string[] }>;
 }) {
   // lg+: the sidebar's ?tab= picks the one section shown. Below lg every section shows.
-  const tab = profileTabFromParam((await searchParams).tab);
+  // The invite tab exists only while the referral program is on for this visitor.
+  const showInvite = await isReferralProgramEnabled();
+  const tab = profileTabFromParam((await searchParams).tab, { showInvite });
   const jar = await cookies();
   const email = readEmailFromAccessToken(jar.get(ACCESS_COOKIE)?.value);
 
@@ -44,7 +47,7 @@ export default async function ProfilePage({
       <Navbar />
 
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-16 pt-[92px] sm:px-6 lg:px-10 lg:pb-24 lg:pt-[108px]">
-        <AccountShell footer={<SignOutButton appearance="nav" />} items={accountShellItems(tab)} label="Account">
+        <AccountShell footer={<SignOutButton appearance="nav" />} items={accountShellItems(tab, { showInvite })} label="Account">
           <div className="px-1">
             <h1 className="font-display text-[28px] font-black leading-[1.15] tracking-[-0.03em] text-brandInk lg:text-4xl">
               Profile
@@ -52,7 +55,7 @@ export default async function ProfilePage({
             <p className="mt-1 text-sm text-onSurfaceVariant">Your account, plans, and preferences.</p>
           </div>
 
-          <ProfileTabs email={email} identities={identities} tab={tab} />
+          <ProfileTabs email={email} identities={identities} showInvite={showInvite} tab={tab} />
         </AccountShell>
       </div>
 

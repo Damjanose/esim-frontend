@@ -41,7 +41,7 @@ describe("profile page", () => {
   it("is reachable from the eSIM list", () => {
     // lg+: the AccountShell sidebar (Account → /profile); below lg the dock's Profile tab.
     const accountNav = readFileSync("src/lib/accountNav.ts", "utf8");
-    expect(accountPage).toContain('items={accountShellItems("esims")}');
+    expect(accountPage).toContain('items={accountShellItems("esims", { showInvite })}');
     expect(accountNav).toContain('{ id: "account", label: "Account", href: "/profile" }');
   });
 

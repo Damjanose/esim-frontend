@@ -1,5 +1,6 @@
 import { FileText, Globe2, LifeBuoy, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
 import { profileGroupClass, type ProfileTabId } from "@/lib/accountNav";
+import { ReferralSection } from "../account/ReferralSection";
 import { SettingsGroup, SettingsLinkRow } from "../components/SettingsGroup";
 import { SignOutButton } from "../components/SignOutButton";
 import { DeleteAccountCard } from "./DeleteAccountCard";
@@ -15,11 +16,14 @@ import { LinkedProviders, type LinkedIdentity } from "./LinkedProviders";
 export function ProfileTabs({
   email,
   identities,
-  tab
+  tab,
+  showInvite
 }: {
   email: string | null;
   identities: LinkedIdentity[];
   tab: ProfileTabId;
+  /** The referral program is on for this visitor. Off hides the invite group entirely. */
+  showInvite: boolean;
 }) {
   return (
     <div className="mt-6 space-y-6 lg:mt-8">
@@ -50,6 +54,14 @@ export function ProfileTabs({
           label="Payments and billing"
         />
       </SettingsGroup>
+
+      {showInvite ? (
+        <SettingsGroup className={profileGroupClass("invite", tab)} label="Invite friends">
+          <div className="p-4">
+            <ReferralSection />
+          </div>
+        </SettingsGroup>
+      ) : null}
 
       <SettingsGroup className={profileGroupClass("support", tab)} label="Support">
         <SettingsLinkRow

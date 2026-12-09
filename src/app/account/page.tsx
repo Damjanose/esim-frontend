@@ -14,6 +14,7 @@ import { summariseUsage, type UsagePayload, type UsageSummary } from "@/lib/esim
 import { normalisePendingPayments } from "@/lib/pendingPayments";
 import { resolveOrderSections, type OrderSummary } from "@/lib/order-groups";
 import { createMetadata } from "@/lib/seo";
+import { isReferralProgramEnabled } from "@/lib/referral/serverReferralAccount";
 import { fetchForPage } from "@/lib/server-session";
 import type { HeroPackageOption } from "@/services/packages";
 import { getPackageOptions } from "@/services/server-packages";
@@ -128,14 +129,16 @@ export default async function AccountPage({
 
   // Per-order usage is one upstream round-trip each, so only the live plan gets
   // one here. The rest load their usage on the detail page.
-  const [ordersResult, usageResult, packageOptions, pendingResult] = await Promise.all([
+  const [ordersResult, usageResult, packageOptions, pendingResult, showInvite] = await Promise.all([
     fetchForPage<{ orders: OrderSummary[] }>("/orders", "/account"),
     activeOrder
       ? fetchForPage<{ usage: UsagePayload }>(`/orders/${activeOrder.id}/usage${usageQuery}`, "/account")
       : null,
     getPackageOptions(),
     // Not deployed everywhere yet: any failure (404 included) just hides the cards.
-    fetchForPage<{ pending: unknown }>("/orders/pending-payments", "/account")
+    fetchForPage<{ pending: unknown }>("/orders/pending-payments", "/account"),
+    // The invite tab is listed only while the referral program is on.
+    isReferralProgramEnabled()
   ]);
   const pendingPayments = pendingResult.ok ? normalisePendingPayments(pendingResult.data) : [];
 
@@ -163,7 +166,7 @@ export default async function AccountPage({
       <Navbar />
 
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-16 pt-[92px] sm:px-6 lg:px-10 lg:pb-24 lg:pt-[108px]">
-        <AccountShell footer={<SignOutButton appearance="nav" />} items={accountShellItems("esims")} label="Account">
+        <AccountShell footer={<SignOutButton appearance="nav" />} items={accountShellItems("esims", { showInvite })} label="Account">
           <div className="px-1">
             <h1 className="font-display text-[28px] font-black leading-[1.15] tracking-[-0.03em] text-brandInk lg:text-4xl">
               My eSIMs

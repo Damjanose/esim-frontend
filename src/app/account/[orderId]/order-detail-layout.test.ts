@@ -12,7 +12,7 @@ describe("/account/[orderId] layout", () => {
     expect(page).toContain('<div className="lg:hidden">\n                <ActiveEsimCard');
     expect(page).toContain('<div className="hidden lg:block">\n                <UsageRingCard');
     expect(page).toContain('id="install"');
-    expect(page).toContain('items={accountShellItems("esims")}');
+    expect(page).toContain('items={accountShellItems("esims", { showInvite })}');
   });
 
   it("keeps both banners and the purchase conversion exactly where they were", () => {

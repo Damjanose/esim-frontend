@@ -23,6 +23,7 @@ import {
 } from "@/lib/esim-install";
 import { receiptDownloadPath } from "@/lib/orderCode";
 import { createMetadata } from "@/lib/seo";
+import { isReferralProgramEnabled } from "@/lib/referral/serverReferralAccount";
 import { fetchForPage } from "@/lib/server-session";
 import { getPackageOptions } from "@/services/server-packages";
 import { AccountShell } from "../../components/AccountShell";
@@ -118,6 +119,7 @@ export default async function OrderDetailPage({
   const basePath = `/account/${orderId}`;
 
   const orderResult = await fetchForPage<{ order: Order }>(`/orders/${orderId}`, basePath);
+  const showInvite = await isReferralProgramEnabled();
 
   if (!orderResult.ok && orderResult.status === 404) {
     notFound();
@@ -128,7 +130,7 @@ export default async function OrderDetailPage({
       <main className="min-h-screen overflow-x-clip bg-surfaceBright text-onSurface">
         <Navbar />
         <div className={PAGE_CLASSES}>
-          <AccountShell footer={<SignOutButton appearance="nav" />} items={accountShellItems("esims")} label="Account">
+          <AccountShell footer={<SignOutButton appearance="nav" />} items={accountShellItems("esims", { showInvite })} label="Account">
             <div className="flex items-center gap-4 rounded-[18px] border border-error/30 bg-surface px-5 py-4 shadow-brandCard">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-error/10 text-error">
                 <WifiOff aria-hidden="true" size={20} />
@@ -201,7 +203,7 @@ export default async function OrderDetailPage({
       <Navbar />
 
       <div className={PAGE_CLASSES}>
-        <AccountShell footer={<SignOutButton appearance="nav" />} items={accountShellItems("esims")} label="Account">
+        <AccountShell footer={<SignOutButton appearance="nav" />} items={accountShellItems("esims", { showInvite })} label="Account">
           <Link
             className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-[10px] px-2 text-xs font-black text-onSurfaceVariant transition hover:text-brandInk"
             href="/account"

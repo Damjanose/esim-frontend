@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, CreditCard, Lock, WifiOff } from "lucide-react";
 import { createMetadata } from "@/lib/seo";
+import { isReferralProgramEnabled } from "@/lib/referral/serverReferralAccount";
 import { fetchForPage } from "@/lib/server-session";
 import { backendFetch } from "@/lib/backend";
 import type { BillingAddress } from "@/app/bff/user/billing-address/route";
@@ -32,6 +33,7 @@ const CARD_CLASSES = "rounded-[20px] border border-outline/60 bg-surface p-5 sha
 
 export default async function BillingPage() {
   const basePath = "/profile/billing";
+  const showInvite = await isReferralProgramEnabled();
 
   const [addressResult, cardResult, countriesResult] = await Promise.all([
     fetchForPage<{ billingAddress: BillingAddress | null }>("/user/billing-address", basePath),
@@ -57,7 +59,7 @@ export default async function BillingPage() {
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-16 pt-[92px] sm:px-6 lg:px-10 lg:pb-24 lg:pt-[108px]">
         <AccountShell
           footer={<SignOutButton appearance="nav" />}
-          items={accountShellItems("payments")}
+          items={accountShellItems("payments", { showInvite })}
           label="Account"
         >
           <div className="max-w-[720px]">
