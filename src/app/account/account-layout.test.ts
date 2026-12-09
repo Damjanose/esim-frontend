@@ -15,7 +15,7 @@ describe("/account layout (desktop sidebar dashboard, phone My eSIMs)", () => {
   });
 
   it("sits in the AccountShell, sticky-safe, with the count line under the title", () => {
-    expect(page).toContain('items={accountShellItems("esims")}');
+    expect(page).toContain('items={accountShellItems("esims", { showInvite })}');
     expect(page).toContain("overflow-x-clip");
     expect(page).not.toContain("overflow-x-hidden");
     expect(page).toContain("esimCountLine(sections)");

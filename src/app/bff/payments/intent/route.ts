@@ -13,9 +13,9 @@ type PaymentSession = {
 };
 
 export async function POST(request: Request) {
-  let body: { package_id?: unknown; promo_code?: unknown };
+  let body: { package_id?: unknown; promo_code?: unknown; use_credit?: unknown };
   try {
-    body = (await request.json()) as { package_id?: unknown; promo_code?: unknown };
+    body = (await request.json()) as { package_id?: unknown; promo_code?: unknown; use_credit?: unknown };
   } catch {
     return errorJson("Invalid request body", 400);
   }
@@ -29,6 +29,7 @@ export async function POST(request: Request) {
   // sent as an empty string — the backend's own /intent route only treats a
   // non-empty promoCode as present (see routes/payments.ts nonEmptyString).
   const promoCode = typeof body.promo_code === "string" ? body.promo_code.trim() : "";
+  const useCredit = body.use_credit === true;
 
   // Plan checkout is in-page CardStep / usePOK — no Pokpay hosted redirect, so
   // do not send return_url. Sending localhost (or any non-allowlisted origin)
@@ -40,7 +41,8 @@ export async function POST(request: Request) {
       method: "POST",
       body: {
         package_id: packageId,
-        ...(promoCode ? { promoCode } : {})
+        ...(promoCode ? { promoCode } : {}),
+        ...(useCredit ? { useCredit: true } : {})
       },
       token,
       clientUserAgent: getClientUserAgent(request)

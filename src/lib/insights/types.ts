@@ -81,7 +81,18 @@ export type DataHealthData = {
 
 // ── Wave 2 / 3 additions (plan 2026-11-27) ──
 export type ReportNameW2 =
-  | 'daily' | 'campaign-return' | 'promotions' | 'customers' | 'seasons' | 'acquisition' | 'opportunities';
+  | 'daily' | 'campaign-return' | 'promotions' | 'customers' | 'seasons' | 'acquisition' | 'opportunities' | 'referrals';
+
+/** Referral program over a date range. Money is EUR cents. */
+export type ReferralsData = {
+  shares: number;
+  linkOpens: number;
+  friendPurchases: number;
+  blocked: number;
+  cashbackEarnedCents: number;
+  creditSpentCents: number;
+  creditOutstandingCents: number;
+};
 
 export type DailyData = { days: { date: string; visitors: number; sessions: number; orders: number; revenue: Money }[] };
 
@@ -100,7 +111,7 @@ export type CampaignReturnRow = {
 export type CampaignReturnData = { rows: CampaignReturnRow[]; unmatchedSpend: { source: string; campaign: string; spend: Cents }[] };
 
 export type PromotionRow = {
-  promoKind: 'event_modal' | 'promo_code' | 'notification' | 'game_reward';
+  promoKind: 'event_modal' | 'promo_code' | 'notification' | 'game_reward' | 'referral';
   promoId: string; label: string | null;
   views: number; viewers: number; taps: number; tappers: number; tapRate: Rate;
   /** Buyers who tapped and then paid within 7 days of their first tap (same visitor or email). */

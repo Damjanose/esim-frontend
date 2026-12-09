@@ -12,7 +12,7 @@ export type PriceQuote = {
 };
 
 export async function POST(request: Request) {
-  let body: { packageId?: unknown; promoCode?: unknown; orderId?: unknown };
+  let body: { packageId?: unknown; promoCode?: unknown; orderId?: unknown; useCredit?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -21,6 +21,7 @@ export async function POST(request: Request) {
 
   const packageId = typeof body.packageId === "string" ? body.packageId.trim() : "";
   const promoCode = typeof body.promoCode === "string" ? body.promoCode.trim() : "";
+  const useCredit = body.useCredit === true;
   const orderId = typeof body.orderId === "string" || typeof body.orderId === "number" ? body.orderId : null;
 
   if (!packageId) {
@@ -30,7 +31,12 @@ export async function POST(request: Request) {
   const attempt = await callWithSession(readSessionTokens(request), (token) =>
     backendFetch<PriceQuote>("/payments/quote", {
       method: "POST",
-      body: { packageId, ...(promoCode ? { promoCode } : {}), ...(orderId != null ? { orderId } : {}) },
+      body: {
+        packageId,
+        ...(promoCode ? { promoCode } : {}),
+        ...(orderId != null ? { orderId } : {}),
+        ...(useCredit ? { useCredit: true } : {})
+      },
       token,
       clientUserAgent: getClientUserAgent(request)
     })

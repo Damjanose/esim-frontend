@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { BillingAddress } from "@/app/bff/user/billing-address/route";
 import { clearChargedPayment, readChargedPayment, saveChargedPayment } from "@/lib/chargedPayment";
@@ -9,6 +9,7 @@ import { PAYMENT_TRUST_NOTE } from "@/lib/checkoutSummary";
 import { availableWebMethods, type PaymentMethod } from "@/lib/externalPayments";
 import { trackWebEvent } from "@/lib/analytics-events";
 import { RecoveryPanel } from "./RecoveryPanel";
+import { clearRefCookie, intentBody } from "./checkoutRequests";
 import { PaymentMethodPicker } from "./PaymentMethodPicker";
 import { usePaymentMethods } from "./usePaymentMethods";
 import { BillingStep } from "./steps/BillingStep";
@@ -20,12 +21,20 @@ type CountryOption = { code: string; name: string };
 export function CheckoutWizard({
   packageId,
   promoCode,
+  useCredit = false,
+  creditAppliedCents = 0,
+  quotePending = false,
   accountEmail,
   countries,
   disabled = false
 }: {
   packageId: string;
   promoCode?: string | null;
+  /** The credit switch. Credit is only sent when `creditAppliedCents` is above 0. */
+  useCredit?: boolean;
+  creditAppliedCents?: number;
+  /** The price quote for these inputs is still loading: no intent is created until it settles. */
+  quotePending?: boolean;
   accountEmail: string | null;
   countries: CountryOption[];
   disabled?: boolean;
@@ -36,6 +45,8 @@ export function CheckoutWizard({
   const [environment, setEnvironment] = useState<string>("staging");
   const [intentError, setIntentError] = useState<string | null>(null);
   const [creatingIntent, setCreatingIntent] = useState(false);
+  // The request body of the intent this step created or is creating (see the intent effect).
+  const createdFor = useRef<string | null>(null);
   // undefined = storage not read yet (no intent is created until it is); null = nothing
   // charged; string = a payment already charged whose eSIM setup still has to be confirmed.
   const [chargedId, setChargedId] = useState<string | null | undefined>(undefined);
@@ -77,8 +88,25 @@ export function CheckoutWizard({
   }, [billingAddress, selectedMethod]);
 
   useEffect(() => {
-    if (disabled || chargedId !== null) return;
+    // Wait for the price quote to settle for these inputs: an intent made earlier would be
+    // priced without the credit (or promo) that the quote is about to apply.
+    // A charged payment owns the step: once it is cleared, a fresh intent is needed even for
+    // the same inputs, because the old payment id is already paid.
+    if (chargedId !== null) {
+      createdFor.current = null;
+      return;
+    }
+    // Only the card needs a payment intent; crypto makes its own invoice.
+    if (selectedMethod !== "card" || disabled || quotePending) return;
+    const body = intentBody({ packageId, promoCode, useCredit, creditAppliedCents });
+    const key = JSON.stringify(body);
+    // One intent per final price: the same inputs already have one in flight or created.
+    if (createdFor.current === key) return;
+    createdFor.current = key;
+    // A new key means a new amount: drop the old intent so CardStep never charges the previous one.
+    setPaymentId(null);
     let cancelled = false;
+    let created = false;
 
     void (async () => {
       setCreatingIntent(true);
@@ -87,10 +115,7 @@ export function CheckoutWizard({
         const response = await fetch("/bff/payments/intent", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            package_id: packageId,
-            ...(promoCode ? { promo_code: promoCode } : {})
-          })
+          body: JSON.stringify(body)
         });
 
         if (response.status === 401) {
@@ -110,6 +135,7 @@ export function CheckoutWizard({
           return;
         }
 
+        created = true;
         setPaymentId(payload.data.paymentId);
         setEnvironment(payload.data.environment ?? "staging");
       } catch {
@@ -121,8 +147,10 @@ export function CheckoutWizard({
 
     return () => {
       cancelled = true;
+      // An intent that never came back is retried on the next run, not skipped.
+      if (!created) createdFor.current = null;
     };
-  }, [packageId, promoCode, disabled, chargedId]);
+  }, [packageId, promoCode, disabled, chargedId, quotePending, useCredit, creditAppliedCents, selectedMethod]);
 
   // Safe to call repeatedly: the backend provisions once per payment id and never re-charges.
   const provision = useCallback(
@@ -141,6 +169,7 @@ export function CheckoutWizard({
 
         if (response.ok && payload.data?.order) {
           clearChargedPayment();
+          clearRefCookie();
           // Lands on the existing order page — same destination the hosted-redirect
           // flow ended at (/account/{orderId}?new=1), via client navigation.
           router.push(`/account/${payload.data.order.id}?new=1`);
@@ -250,19 +279,28 @@ export function CheckoutWizard({
             {intentError ? <p className="text-sm font-semibold text-error">{intentError}</p> : null}
           </div>
 
-          {selectedMethod === "crypto" && billingAddress && !disabled ? (
+          {selectedMethod === "crypto" && billingAddress && !disabled && !quotePending ? (
             <CryptoStep
               minUsdt={paymentMethods.cryptoMinUsdt}
               networks={paymentMethods.cryptoNetworks}
               onSubmitPress={() =>
                 trackWebEvent({ type: "checkout_step", step: "pay_submit", paymentMethod: "crypto", packageId })
               }
+              creditAppliedCents={creditAppliedCents}
+              onStarted={() => {
+                // A crypto invoice releases the card intent's credit hold, so the card intent is gone:
+                // going back to Card makes a fresh one.
+                createdFor.current = null;
+                setPaymentId(null);
+              }}
+              onSettled={() => clearRefCookie()}
               signInPath={`/checkout?package=${packageId}`}
               target={{ kind: "package", packageId, promoCode }}
+              useCredit={useCredit}
             />
           ) : null}
 
-          {selectedMethod === "card" && paymentId && billingAddress && !chargedId ? (
+          {selectedMethod === "card" && paymentId && billingAddress && !chargedId && !quotePending ? (
             <CardStep
               billingAddress={billingAddress}
               environment={environment}

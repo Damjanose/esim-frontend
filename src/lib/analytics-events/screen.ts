@@ -35,6 +35,7 @@ export const SCREEN_TEMPLATES = [
   "/profile/billing",
   "/profile/deleted",
   "/profile/support",
+  "/r/[code]",
   "/signin",
   "/support",
   "/terms",

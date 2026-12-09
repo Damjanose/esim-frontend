@@ -12,9 +12,12 @@ import {
   type CheckoutStreak,
 } from "@/lib/checkoutSummary";
 import { planDurationText, planRowTags, planVoiceSmsDetail } from "@/lib/planRow";
+import { formatPriceFromCents } from "@/services/discountPricing";
 import type { HeroPackageOption } from "@/services/packages";
 import { PlanDataDisc, PlanFacts, PlanTags } from "@/app/components/PlanRow";
+import { CreditToggle } from "./CreditToggle";
 import { PromoCodeField, type AppliedPromo } from "./PromoCodeField";
+import type { QuoteCredit } from "./useCheckoutQuote";
 import { FlagImage } from "../components/FlagImage";
 
 /**
@@ -45,6 +48,9 @@ export function OrderSummary({
   promoPending,
   streak = null,
   quotePending = false,
+  credit = null,
+  useCredit = false,
+  onUseCreditChange,
   onPromoChange,
   onPromoPendingChange,
   className = "",
@@ -55,6 +61,11 @@ export function OrderSummary({
   /** Active games streak reward priced by /payments/quote, or null. */
   streak?: CheckoutStreak | null;
   quotePending?: boolean;
+  /** The referral credit as the quote priced it, or null when unknown. */
+  credit?: QuoteCredit | null;
+  /** The credit switch: whether the customer wants their credit applied. */
+  useCredit?: boolean;
+  onUseCreditChange?: (useCredit: boolean) => void;
   onPromoChange: (promo: AppliedPromo | null) => void;
   onPromoPendingChange: (pending: boolean) => void;
   className?: string;
@@ -63,8 +74,9 @@ export function OrderSummary({
   const [countriesExpanded, setCountriesExpanded] = useState(false);
   const [flagFailed, setFlagFailed] = useState(false);
 
-  const total = checkoutTotal(plan, promo, promoPending, streak, quotePending);
-  const lines = checkoutPriceLines(plan, promo, streak);
+  // The quote's final price already includes the partner code, any streak reward and credit.
+  const total = checkoutTotal(plan, promo, promoPending, streak, quotePending, credit?.finalCustomerPriceCents ?? null);
+  const lines = checkoutPriceLines(plan, promo, streak, credit?.appliedCents ?? 0);
   const planCountries = coverageCountries(plan.countries);
   const voiceSms = planVoiceSmsDetail(plan);
   // Not in a list, so no "Best value": just the discount and Calls + SMS tags.
@@ -160,6 +172,16 @@ export function OrderSummary({
 
         <div className="mt-5 border-t border-outline/70 pt-5">
           <PromoCodeField onChange={onPromoChange} onPendingChange={onPromoPendingChange} packageId={plan.id} />
+          {credit && credit.availableCents > 0 && onUseCreditChange ? (
+            <div className="mt-3">
+              <CreditToggle
+                availableLabel={formatPriceFromCents(plan, credit.availableCents)}
+                checked={useCredit}
+                disabled={quotePending}
+                onChange={onUseCreditChange}
+              />
+            </div>
+          ) : null}
         </div>
 
         <dl className="mt-5 space-y-2 border-t border-outline/70 pt-5 text-sm">

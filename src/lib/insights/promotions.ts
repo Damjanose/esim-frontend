@@ -3,13 +3,14 @@ import type { PromotionRow } from "./types";
 type PromoKind = PromotionRow["promoKind"];
 
 /** The order the kinds are shown in. */
-const KIND_ORDER: PromoKind[] = ["event_modal", "promo_code", "notification", "game_reward"];
+const KIND_ORDER: PromoKind[] = ["event_modal", "promo_code", "notification", "game_reward", "referral"];
 
 const KIND_LABELS: Record<PromoKind, string> = {
   event_modal: "Event modal",
   promo_code: "Promo code",
   notification: "Notification",
-  game_reward: "Game reward"
+  game_reward: "Game reward",
+  referral: "Referral"
 };
 
 export function promoKindLabel(kind: PromoKind): string {

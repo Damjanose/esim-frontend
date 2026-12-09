@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { landingContent } from "@/content/landing";
-import { policyDocument } from "@/content/legal";
+import { policyDocument, termsDocument } from "@/content/legal";
 
 describe("legal pages and hydration-safe shell", () => {
   it("publishes footer links for support, contact, policy, and terms", () => {
@@ -37,6 +37,22 @@ describe("legal pages and hydration-safe shell", () => {
 
     expect(legalPage).toContain('src="/app-logo.png"');
     expect(legalPage).not.toContain("Globe2");
+  });
+
+  it("describes the referral program in the terms with the current default numbers", () => {
+    const referralSection = termsDocument.sections.find((section) => section.title === "Referral program");
+    const termsText = JSON.stringify(termsDocument);
+
+    expect(termsDocument.lastUpdated).toBe("December 9, 2026");
+    expect(referralSection).toBeDefined();
+    const referralText = referralSection?.paragraphs.join(" ") ?? "";
+    expect(referralText).toContain("10%");
+    expect(referralText).toContain("7 days");
+    expect(referralText).toContain("50%");
+    expect(referralText).toContain("12 months");
+    expect(referralText).toContain("no cash value");
+    expect(referralText).toContain("may change");
+    expect(termsText).not.toContain("esim2you.com");
   });
 
   it("explains usage analytics in the privacy policy", () => {

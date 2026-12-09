@@ -67,6 +67,7 @@ describe("SEO route contract", () => {
       "/xnotificationy",
       "/xpartnersy",
       "/xpricing",
+      "/xreferraly",
       "/xstreaky",
       "/xsupport",
       "/xtestimonialsy",

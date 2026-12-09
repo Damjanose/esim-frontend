@@ -3,7 +3,7 @@
  * the /profile sections). Pure, so the tab mapping is unit-tested; the icons live
  * with the component (src/app/account/accountShellItems.ts).
  */
-export type ProfileTabId = "account" | "signin" | "payments" | "support" | "legal";
+export type ProfileTabId = "account" | "signin" | "payments" | "invite" | "support" | "legal";
 export type AccountNavId = "esims" | ProfileTabId;
 
 export type AccountNavEntry = { id: AccountNavId; label: string; href: string };
@@ -18,16 +18,24 @@ export const ACCOUNT_NAV: readonly AccountNavEntry[] = [
   { id: "account", label: "Account", href: "/profile" },
   { id: "signin", label: "Sign-in methods", href: "/profile?tab=signin" },
   { id: "payments", label: "Payments", href: "/profile?tab=payments" },
+  { id: "invite", label: "Invite friends", href: "/profile?tab=invite" },
   { id: "support", label: "Support", href: "/profile?tab=support" },
   { id: "legal", label: "Legal", href: "/profile?tab=legal" }
 ];
 
-const PROFILE_TABS: readonly ProfileTabId[] = ["account", "signin", "payments", "support", "legal"];
+const PROFILE_TABS: readonly ProfileTabId[] = ["account", "signin", "payments", "invite", "support", "legal"];
 
-/** `?tab=` → a known tab. Missing, repeated (first wins) or unknown values fall back to Account. */
-export function profileTabFromParam(value: string | string[] | undefined): ProfileTabId {
+/**
+ * `?tab=` → a known tab. Missing, repeated (first wins) or unknown values fall back to Account.
+ * `invite` is only a known tab while the referral program is on (`showInvite`).
+ */
+export function profileTabFromParam(
+  value: string | string[] | undefined,
+  { showInvite = false }: { showInvite?: boolean } = {}
+): ProfileTabId {
   const raw = Array.isArray(value) ? value[0] : value;
-  return PROFILE_TABS.find((tab) => tab === raw) ?? "account";
+  const tabs = showInvite ? PROFILE_TABS : PROFILE_TABS.filter((tab) => tab !== "invite");
+  return tabs.find((tab) => tab === raw) ?? "account";
 }
 
 /**

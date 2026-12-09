@@ -9,8 +9,8 @@ const signOut = readFileSync("src/app/components/SignOutButton.tsx", "utf8");
 
 describe("/profile layout (sidebar sections at lg, grouped list below)", () => {
   it("selects the lg section from ?tab= on the server, through the shared sidebar", () => {
-    expect(page).toContain("profileTabFromParam((await searchParams).tab)");
-    expect(page).toContain("items={accountShellItems(tab)}");
+    expect(page).toContain("profileTabFromParam((await searchParams).tab, { showInvite })");
+    expect(page).toContain("items={accountShellItems(tab, { showInvite })}");
     expect(page).toContain('<SignOutButton appearance="nav" />');
     expect(page).toContain("overflow-x-clip");
   });

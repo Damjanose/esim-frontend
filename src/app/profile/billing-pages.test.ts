@@ -8,7 +8,7 @@ const HEX = /#[0-9a-fA-F]{3,8}\b/;
 
 describe("/profile/billing and /profile/deleted restyle", () => {
   it("billing sits in the account shell with Payments current, tokens only", () => {
-    expect(billing).toContain('items={accountShellItems("payments")}');
+    expect(billing).toContain('items={accountShellItems("payments", { showInvite })}');
     expect(billing).toContain("overflow-x-clip");
     expect(billing).not.toContain("amber-");
     expect(billing).not.toMatch(HEX);

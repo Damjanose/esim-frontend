@@ -112,3 +112,40 @@ describe("games streak reward", () => {
     expect(checkoutTotal(plan(), stacked, false, { discountPct: 5, finalCustomerPriceCents: 342 })).toBe("€3.42");
   });
 });
+
+describe("checkout credit and friend discount", () => {
+  it("adds a credit line only when credit is applied", () => {
+    expect(checkoutPriceLines(plan(), null, null, 0).map((line) => line.kind)).toEqual(["plan"]);
+    expect(checkoutPriceLines(plan(), null, null, 150)).toEqual([
+      { kind: "plan", label: "Plan price", value: "€4.00" },
+      { kind: "credit", label: "Credit", value: "-€1.50" },
+    ]);
+  });
+
+  it("labels a referral code as a friend discount", () => {
+    expect(checkoutPriceLines(plan(), { ...promo, kind: "referral" }, null)).toEqual([
+      { kind: "plan", label: "Plan price", value: "€4.00" },
+      { kind: "partner", label: "Friend discount -10%", value: "-€0.40" },
+    ]);
+  });
+
+  it("takes the total from the quote's final price when a quote is given", () => {
+    expect(checkoutTotal(plan(), promo, false, null, false, 250)).toBe("€2.50");
+    expect(checkoutTotal(plan(), promo, false, null, false, null)).toBe("€3.60");
+    expect(checkoutTotal(plan(), promo, true, null, false, 250)).toBeNull();
+  });
+});
+
+describe("streak reward and credit on one order", () => {
+  it("prices the streak against the price before credit, so credit is not counted twice", () => {
+    // €24 plan, 10% streak reward = €21.60, then €5.00 of credit: the quote's total is €16.60.
+    const plan24 = plan({ price: "€24.00", priceNumeric: 24 });
+    const streak = { discountPct: 10, finalCustomerPriceCents: 2160 };
+    expect(checkoutPriceLines(plan24, null, streak, 500)).toEqual([
+      { kind: "plan", label: "Plan price", value: "€24.00" },
+      { kind: "streak", label: "Games streak reward -10%", value: "-€2.40" },
+      { kind: "credit", label: "Credit", value: "-€5.00" },
+    ]);
+    expect(checkoutTotal(plan24, null, false, streak, false, 1660)).toBe("€16.60");
+  });
+});

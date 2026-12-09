@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 const accountPage = readFileSync("src/app/account/page.tsx", "utf8");
 const detailPage = readFileSync("src/app/account/[orderId]/page.tsx", "utf8");
+const referralSection = readFileSync("src/app/account/ReferralSection.tsx", "utf8");
+const profileTabs = readFileSync("src/app/profile/ProfileTabs.tsx", "utf8");
 
 describe("account plan sections", () => {
   it("splits plans into active, ready, and history", () => {
@@ -44,5 +46,54 @@ describe("eSIM detail plan history", () => {
 
   it("keeps the wide history table scrollable rather than overflowing the page", () => {
     expect(detailPage).toContain("overflow-x-auto");
+  });
+});
+
+describe("referral section", () => {
+  it("is rendered in the profile invite tab only while the program is on", () => {
+    expect(profileTabs).toContain("<ReferralSection />");
+    expect(profileTabs).toContain('profileGroupClass("invite", tab)');
+    expect(profileTabs).toContain("{showInvite ? (");
+  });
+
+  it("gates the invite tab on the server-side program flag, on every account page", () => {
+    const pages = [
+      "src/app/profile/page.tsx",
+      "src/app/profile/support/page.tsx",
+      "src/app/profile/billing/page.tsx",
+      "src/app/account/page.tsx",
+      "src/app/account/[orderId]/page.tsx",
+    ];
+    for (const file of pages) {
+      const source = readFileSync(file, "utf8");
+      expect(source, file).toContain("isReferralProgramEnabled()");
+      expect(source, file).toContain("showInvite");
+    }
+    expect(accountPage).toContain('accountShellItems("esims", { showInvite })');
+    expect(readFileSync("src/app/profile/page.tsx", "utf8")).toContain("profileTabFromParam((await searchParams).tab, { showInvite })");
+  });
+
+  it("reads the flag from the backend with the visitor's token and fails closed", () => {
+    const helper = readFileSync("src/lib/referral/serverReferralAccount.ts", "utf8");
+    expect(helper).toContain('import { cache } from "react"');
+    expect(helper).toContain('backendFetch<ReferralAccount>("/referrals/me"');
+    expect(helper).toContain("if (!accessToken) return false");
+    expect(helper).toContain("export const isReferralProgramEnabled = cache(");
+    expect(helper).not.toContain("recover");
+  });
+
+  it("loads the signed-in referral account through the BFF", () => {
+    expect(referralSection).toContain('"/bff/user/referrals"');
+  });
+
+  it("renders nothing when the program is off and asks for a first purchase when not eligible", () => {
+    expect(referralSection).toContain("if (!account.enabled) return null;");
+    expect(referralSection).toContain("Buy your first eSIM to get your invite code.");
+  });
+
+  it("records copy and share through the consent-aware tracker", () => {
+    expect(referralSection).toContain('from "@/lib/analytics-events"');
+    expect(referralSection).toContain('trackWebEvent({ type: "referral_share", channel: "copy" })');
+    expect(referralSection).toContain('trackWebEvent({ type: "referral_share", channel: "share" })');
   });
 });

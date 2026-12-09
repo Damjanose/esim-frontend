@@ -26,6 +26,7 @@ export const noindexRoutePrefixes = [
   "/partners",
   "/pkg",
   "/profile",
+  "/r",
   "/signin"
 ] as const;
 

@@ -16,6 +16,7 @@ import { ScreensSection } from "./sections/ScreensSection";
 import { SearchesSection } from "./sections/SearchesSection";
 import { AcquisitionSection } from "./sections/AcquisitionSection";
 import { CustomersSection } from "./sections/CustomersSection";
+import { ReferralsSection } from "./sections/ReferralsSection";
 import { MarketingToolsSection } from "./sections/MarketingToolsSection";
 import { OpportunitiesSection } from "./sections/OpportunitiesSection";
 import { PromotionsSection } from "./sections/PromotionsSection";
@@ -67,6 +68,7 @@ export default function AdminInsightsPage() {
           <CampaignsSection token={token} filters={filters} onUnauthorized={logout} refreshKey={refreshKey} />
           <PromotionsSection token={token} filters={filters} onUnauthorized={logout} />
           <CustomersSection token={token} filters={filters} onUnauthorized={logout} />
+          <ReferralsSection token={token} filters={filters} onUnauthorized={logout} refreshKey={refreshKey} />
           <SeasonsSection token={token} filters={filters} onUnauthorized={logout} refreshKey={refreshKey} />
           <AcquisitionSection token={token} filters={filters} onUnauthorized={logout} />
           <DataHealthSection token={token} filters={filters} onUnauthorized={logout} />

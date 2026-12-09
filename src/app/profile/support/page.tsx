@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { isReferralProgramEnabled } from "@/lib/referral/serverReferralAccount";
 import { createMetadata } from "@/lib/seo";
 import { accountShellItems } from "../../account/accountShellItems";
 import { AccountShell } from "../../components/AccountShell";
@@ -23,6 +24,7 @@ export default async function SupportChatPage({
   searchParams: Promise<{ order?: string }>;
 }) {
   const { order } = await searchParams;
+  const showInvite = await isReferralProgramEnabled();
   // Opened from an order page: only a plain numeric Airalo order id is forwarded.
   const orderId = order && /^\d{1,12}$/.test(order) ? order : undefined;
   return (
@@ -31,7 +33,7 @@ export default async function SupportChatPage({
       <Navbar />
 
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-16 pt-[92px] sm:px-6 lg:px-10 lg:pb-24 lg:pt-[108px]">
-        <AccountShell footer={<SignOutButton appearance="nav" />} items={accountShellItems("support")} label="Account">
+        <AccountShell footer={<SignOutButton appearance="nav" />} items={accountShellItems("support", { showInvite })} label="Account">
           <div className="max-w-[720px]">
             <Link
               className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-[10px] px-2 text-xs font-black text-onSurfaceVariant transition hover:text-brandInk"

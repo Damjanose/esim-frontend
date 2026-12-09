@@ -54,6 +54,10 @@
       "covers": "The affiliate/partner program: /xpartnersy admin surface + customer-facing /partners/* pages (request, status, dashboard, buy, withdraw, materials) and their BFF proxies",
       "keywords": ["xpartnersy", "partner", "affiliate", "commission", "wallet", "payout", "referral link", "promo code", "PartnerOrderCredit", "QrCodeCard"]
     },
+    "topics/referral.json": {
+      "covers": "Web referral program: /r invite landing, ref_code checkout credit and friend code, Invite friends tab, /xreferraly admin, /xinsightsy referrals, Terms section",
+      "keywords": ["referral", "ref_code", "xreferraly", "invite", "credit switch", "use_credit"]
+    },
     "topics/privacy-consent.json": {
       "covers": "Public web consent UI, optional analytics/marketing vendors, and privacy-choice persistence",
       "keywords": ["cookies", "consent", "privacy choices", "Google Consent Mode", "Google Ads", "GA4", "Meta Pixel", "tracking"]
