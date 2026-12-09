@@ -1,0 +1,53 @@
+{
+  "topic": "referral",
+  "covers": "The web side of the referral program (branch feat/referral-program, 2026-12-09): the /r/[code] invite landing and ref_code cookie, checkout friend code and credit switch (intent gating, crypto, streak line), the Invite friends account tab gate, public and admin BFF routes, /xreferraly admin, the /xinsightsy referrals section and the Terms text. Backend owns codes, rewards, credit holds and limits.",
+  "facts": [
+    "f386",
+    "f387",
+    "f388",
+    "f389",
+    "f390",
+    "f391",
+    "f392",
+    "f393",
+    "f394",
+    "f395",
+    "f396",
+    "f397"
+  ],
+  "invite_landing": {
+    "file": "src/app/r/[code]/page.tsx (layout.tsx sets noindex)",
+    "behaviour": "Validates the code through the backend GET /referrals/code/{code} with the visitor IP forwarded (getClientIp). A valid code shows the friend discount, the code and both store buttons. An invalid code shows 'This invite link isn't valid' with the same buttons.",
+    "cookie": "ReferralInviteEffects (client) writes ref_code: 30 days, SameSite=Lax, path /, only for 8-character codes from A-Z and 2-9 (src/lib/referral/refCookie.ts). Also records referral_link_open.",
+    "app_links": "/r/* is claimed by the iOS app-link paths (src/lib/app-links.ts), so the app opens first when installed."
+  },
+  "public_bff": {
+    "code_check": "src/app/bff/referrals/code/[code]/route.ts forwards getClientIp(request). Used by the web and kept public.",
+    "account": "src/app/bff/user/referrals/route.ts (session token forwarding through callWithSession, like other account routes)."
+  },
+  "checkout": {
+    "files": ["src/app/checkout/CheckoutWizard.tsx", "src/app/checkout/useCheckoutQuote.ts", "src/app/checkout/checkoutRequests.ts", "src/app/checkout/CreditToggle.tsx", "src/app/checkout/PromoCodeField.tsx", "src/lib/checkoutSummary.ts"],
+    "prefill": "initialPromo(): a stored package code wins over the ref_code cookie. A referral promo is labelled 'Friend discount'.",
+    "credit": "Credit switch defaults on. Sent as use_credit only when the switch is on and creditAppliedCents > 0 (creditIntentFields). Quote: POST /bff/checkout/quote with useCredit.",
+    "intent_gating": "Card intent only when method is card and the quote is not pending. One intent per final price (createdFor key = intentBody JSON). A new key clears paymentId. A failed create retries on the next run.",
+    "crypto": "Starting crypto clears createdFor and paymentId (the backend already released the card intent's credit hold). Card and crypto steps are hidden while the quote is pending.",
+    "streak_line": "Priced before credit: useCheckoutQuote adds creditAppliedCents back onto finalCustomerPriceCents for the streak line."
+  },
+  "invite_tab": {
+    "gate": "isReferralProgramEnabled() (src/lib/referral/serverReferralAccount.ts): server-only, GET /referrals/me, React cache per request. Off when signed out or on any error. Used by account/page.tsx, profile/page.tsx, profile/billing/page.tsx and profile/support/page.tsx.",
+    "test": "src/app/account/account-sections.test.ts asserts each file calls isReferralProgramEnabled()."
+  },
+  "admin": {
+    "xreferraly": "src/app/xreferraly/page.tsx (settings with backend limits, paged table with status filter, in-page Confirm cancel). Proxies: src/app/bff/admin/referrals/{route,settings/route,[id]/cancel/route}.ts.",
+    "cancel_outcomes": "Detected by HTTP status: 404 = gone, 409 = not Pending or Available (list refreshes). proxyAdminJson drops the backend code, so the message is not reliable.",
+    "insights": "/xinsightsy ReferralsSection (src/app/xinsightsy/sections/ReferralsSection.tsx), reads the insights report route."
+  },
+  "terms": {
+    "file": "src/content/legal.ts, 'Referral program' section",
+    "state": "Shown even while the program is off. Default numbers (10% friend discount, 10% cashback, 7-day pending) are defaults; backend settings are authoritative. Open question f395."
+  },
+  "invariants": [
+    "Never pay an intent for a price the customer is not looking at: intents are per final price, the old one is dropped, and crypto never leaves a card intent alive (f387, f389)."
+  ],
+  "tests": "src/app/checkout/checkout-credit-wiring.test.ts, checkoutRequests.test.ts, src/lib/checkoutSummary.test.ts, src/app/bff/referrals/referral-routes.test.ts, payment-credit-routes.test.ts, src/app/xreferraly/admin-referrals.test.ts, src/app/xinsightsy/sections/sections-w7.test.ts, src/lib/referral/refCookie.test.ts."
+}

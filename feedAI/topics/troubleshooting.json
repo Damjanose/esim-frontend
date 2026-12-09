@@ -517,6 +517,20 @@
       "symptom": "/xinsightsy Data health shows red 'No data' for iOS, Android and web right after ANALYTICS_COLLECTION_ENABLED=true",
       "cause": "Not a fault: the admin's own browser is excluded (admin token cookie), only analytics-consenting visitors count, and store app 1.2.5 only sends app_open on cold start. The cards used red for 'never had an event'.",
       "fix": "Cards now say 'No events yet' in neutral grey with a hint per platform (f382). To test, browse in a private window without the admin login and accept analytics cookies."
+    },
+    {
+      "symptom": "Checkout charged a different amount than the total on screen after changing the package, the promo code or the credit switch.",
+      "root_cause": "A new price left the previous card payment intent in state, and CardStep still charged that intent. The card and crypto steps also rendered before the quote for the new price had come back.",
+      "fix": "A new intent key clears paymentId, card and crypto steps wait for the quote, and starting crypto clears the card intent (f396, f387, f389).",
+      "facts": ["f396", "f387", "f389"],
+      "source": "src/app/checkout/CheckoutWizard.tsx; commit e0244ac"
+    },
+    {
+      "symptom": "Checkout streak line showed a discount that subtracted the credit a second time, so the price lines did not add up to the total.",
+      "root_cause": "The quote's finalCustomerPriceCents already has credit taken off, but the streak line is priced before credit, and it was read from that same value.",
+      "fix": "useCheckoutQuote adds creditAppliedCents back onto the streak price (f397, f390).",
+      "facts": ["f397", "f390"],
+      "source": "src/app/checkout/useCheckoutQuote.ts; commit e0244ac"
     }
   ],
   "how_to_use": "Grep symptom text or facts ids here before re-diagnosing an auth/routing/env issue on this app — several past incidents look like 'X is broken' but were single mis-set env values, not code bugs.",
@@ -538,6 +552,8 @@
     "f175",
     "f177",
     "f178",
-    "f380"
+    "f380",
+    "f396",
+    "f397"
   ]
 }

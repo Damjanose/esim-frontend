@@ -1,5 +1,5 @@
 ---
-last_updated: 2026-11-18
+last_updated: 2026-12-09
 ---
 
 # Project Overview — E-SIM-frontend
@@ -39,6 +39,12 @@ Next.js 15 (App Router, React 19, TypeScript) site serving `https://esim.uplisof
 - Tracker in `src/lib/analytics-events/`, mounted by `src/app/AnalyticsTracker.tsx`. Events go to `POST /bff/events` (`src/app/bff/events/route.ts`), which checks analytics consent, the admin cookie and bots before forwarding to the backend `/analytics/events`.
 - Hidden admin dashboard `/xinsightsy` (`src/app/xinsightsy/`): 17 sections (Waves 2-3 added trend, promotions, customers, seasons, acquisition, opportunities and marketing tools, which save ad spend and chart notes through `/bff/admin/insights/ad-spend` and `chart-notes`). The original 10 sections, each reading `/bff/admin/insights/[report]` through `useInsightsReport`. Shared pieces live in `ui/`. Pure logic is in `src/lib/insights/` (query, format, csv, funnel, destinations, linkBuilder).
 - Sales page `/xloginy` marks estimated profit.
+
+## Referral program
+- Public invite landing `/r/[code]` (noindex; `/r/*` is an iOS/Android app link). A valid visit sets the 30-day `ref_code` cookie, which checkout reads as a "Friend discount" code. The code check forwards the visitor IP to the backend.
+- Checkout: credit switch on by default (`use_credit`), one payment intent per final price, crypto clears the card intent. Rules are in `feedAI/topics/referral.json` (facts f386-f397).
+- "Invite friends" account tab only when `isReferralProgramEnabled()` is true. Admin at `/xreferraly`, referrals section on `/xinsightsy`. The Terms text shows while the program is off (open question f395).
+- Session log: `docs/sessions/2026-12-09_referral-program-web.md`.
 
 ## Known gaps
 - No `docs/overview.md` existed for this repo until 2026-09-02 — it was omitted from the root `CLAUDE.md`'s repo list and had no session docs for 21 commits before 2026-08-19 (see `docs/sessions/INDEX.md` and `feedAI/MAINTAIN.md` history). Keep this file current the same way the other two repos' overviews are kept current.
