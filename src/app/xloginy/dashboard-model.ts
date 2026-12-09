@@ -29,6 +29,9 @@ export type Purchase = {
   paymentStatus: string | null;
   costCents: number | null;
   costCurrency: string | null;
+  /** Worked out by the backend (sale snapshot when there is one). */
+  profitCents?: number | null;
+  profitCurrency?: string | null;
   providerCreatedAt: string;
   createdAt: string;
 };

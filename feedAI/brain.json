@@ -73,8 +73,8 @@
   },
   "sync": {
     "commit": "working-tree",
-    "branch": "feat/esimhub-provider (blog f398 merged from main)",
+    "branch": "feat/esimhub-admin-views",
     "date": "2026-12-09",
-    "note_latest": "f399: /xsuppliery admin page for the eSIMHub supplier (backend feat/esimhub-provider). Prior: f398: blog moved from Soro to the Promts widget (PromtsBlog.tsx). f386-f397: web referral program (feat/referral-program): /r/[code] invite landing with ref_code cookie and IP-forwarded code check, checkout friend code + credit switch with intent gating and streak-before-credit, Invite friends tab gated by isReferralProgramEnabled, /xreferraly admin (cancel by status), /xinsightsy referrals, Terms section (shown while off, f395); fixed stale card intent charge (f396) and streak double-count (f397). f383-f385: web purchases re-enabled (reverses f346) with Card "
+    "note_latest": "f400: /xhubpricy eSIMHub pricing, supplier filter on /xloginy, eSIMHub orders on /xsuppliery. Prior: f399: /xsuppliery admin page for the eSIMHub supplier (backend feat/esimhub-provider). Prior: f398: blog moved from Soro to the Promts widget (PromtsBlog.tsx). f386-f397: web referral program (feat/referral-program): /r/[code] invite landing with ref_code cookie and IP-forwarded code check, checkout friend code + credit switch with intent gating and streak-before-credit, Invite friends tab gated by isReferralProgramEnabled, /xreferraly admin (cancel by status), /xinsightsy referrals, Terms section (shown while off, f395); fixed stale card intent charge (f396) and streak double-count (f397). f383-f385: web purchases re-enabled (reverses f346) with Card "
   }
 }

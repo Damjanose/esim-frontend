@@ -96,3 +96,12 @@ describe("admin providers BFF route", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("eSIMHub admin views", () => {
+  it("publishes a noindex /xhubpricy route linked from the admin nav", () => {
+    expect(readFileSync("src/app/xhubpricy/page.tsx", "utf8")).toContain('provider="esimhub"');
+    expect(readFileSync("src/app/xhubpricy/layout.tsx", "utf8")).toContain("indexable: false");
+    expect(readFileSync("src/app/AdminNav.tsx", "utf8")).toContain('href: "/xhubpricy"');
+    expect(readFileSync("src/lib/seo.ts", "utf8")).toContain('"/xhubpricy"');
+  });
+});

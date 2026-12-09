@@ -42,6 +42,7 @@ const adminLinks: Array<{
   { href: "/xinsightsy", label: "Insights", full: "Growth insights", Icon: TrendingUp },
   { href: "/xloginy", label: "Sales", full: "Purchase dashboard", Icon: BarChart3 },
   { href: "/xpricing", label: "Pricing", full: "Price management", Icon: Percent },
+  { href: "/xhubpricy", label: "Hub pricing", full: "eSIMHub pricing", Icon: Percent },
   { href: "/xerrors", label: "Errors", full: "Error Inbox", Icon: Bug },
   { href: "/xcryptoy", label: "Crypto", full: "Crypto payment reviews", Icon: Coins },
   { href: "/xversion", label: "Version", full: "App version", Icon: Rocket },
@@ -62,7 +63,7 @@ const adminLinks: Array<{
 /** Sidebar sections, named by what an admin is trying to do. Every href in adminLinks belongs to exactly one. */
 export const adminNavGroups: Array<{ title: string; hrefs: string[] }> = [
   { title: "Growth", hrefs: ["/xinsightsy"] },
-  { title: "Money", hrefs: ["/xloginy", "/xpricing", "/xcryptoy", "/xpartnersy", "/xreferraly", "/xsuppliery"] },
+  { title: "Money", hrefs: ["/xloginy", "/xpricing", "/xhubpricy", "/xcryptoy", "/xpartnersy", "/xreferraly", "/xsuppliery"] },
   { title: "People", hrefs: ["/xsupport", "/xmailx", "/xactivityy", "/xnotificationy", "/xtestimonialsy"] },
   { title: "Product", hrefs: ["/xtripplany", "/xstreaky", "/xtroubley", "/xeventsy"] },
   { title: "System", hrefs: ["/xerrors", "/xversion"] }

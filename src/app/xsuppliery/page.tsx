@@ -5,6 +5,7 @@ import { LogOut, RefreshCw, X } from "lucide-react";
 import { AdminNav } from "../AdminNav";
 import { AdminLoginCard } from "../AdminLoginCard";
 import { useAdminSession } from "../useAdminSession";
+import { HubOrders } from "./HubOrders";
 import {
   addCountry,
   buildSettingsPatch,
@@ -416,6 +417,8 @@ export default function AdminSuppliersPage() {
                 ) : null}
               </section>
             ) : null}
+
+            <HubOrders onUnauthorized={handleUnauthorized} token={token} />
           </div>
         )}
       </div>
