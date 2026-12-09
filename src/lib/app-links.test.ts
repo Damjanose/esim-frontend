@@ -12,15 +12,16 @@ import {
 } from "./app-links";
 
 describe("app links verification files", () => {
-  it("claims /pkg/*, /esim/id/* and /checkout?package= for the iOS app", () => {
+  it("claims /pkg/*, /esim/id/*, /r/* and /checkout?package= for the iOS app", () => {
     const [detail] = appleAppSiteAssociation().applinks.details;
     expect(detail.appIDs).toEqual(["R72R8C56GK.com.uplisoft.velocityesim"]);
     expect(detail.components).toEqual([
       { "/": "/pkg/*" },
       { "/": "/esim/id/*" },
+      { "/": "/r/*" },
       { "/": "/checkout", "?": { package: "?*" } }
     ]);
-    expect(detail.paths).toEqual(["/pkg/*", "/esim/id/*", "/checkout"]);
+    expect(detail.paths).toEqual(["/pkg/*", "/esim/id/*", "/r/*", "/checkout"]);
   });
 
   it("builds an Android intent that falls back to the store", () => {

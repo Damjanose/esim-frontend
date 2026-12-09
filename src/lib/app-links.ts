@@ -7,6 +7,8 @@
  *   app it falls through to the web checkout for that package.
  * - `https://esim.uplisoft.com/esim/id/{token}`: a shared eSIM. Without the app
  *   it lands on a redacted "shared eSIM" page (`src/app/esim/id/[esimId]`).
+ * - `https://esim.uplisoft.com/r/{code}`: a friend's referral invite. Without the
+ *   app it lands on the invite page (`src/app/r/[code]`).
  *
  * Served from `/.well-known/*` by route handlers so they come back as JSON with
  * no redirect, which both platforms require.
@@ -29,6 +31,12 @@ export const PACKAGE_LINK_PREFIX = "/pkg";
  * `ESIM_SHARE_PATH_PREFIX`.
  */
 export const ESIM_LINK_PREFIX = "/esim/id";
+
+/**
+ * Prefix of the referral invite link `/r/{code}`, claimed by the app. Keep in
+ * sync with the mobile app's `REFERRAL_LINK_WEB_PATH`.
+ */
+export const REFERRAL_LINK_PREFIX = "/r";
 
 /**
  * SHA-256 fingerprints of the certificates Android builds are signed with.
@@ -55,10 +63,16 @@ export function appleAppSiteAssociation() {
           components: [
             { "/": `${PACKAGE_LINK_PREFIX}/*` },
             { "/": `${ESIM_LINK_PREFIX}/*` },
+            { "/": `${REFERRAL_LINK_PREFIX}/*` },
             ...APP_LINK_PATHS.map((path) => ({ "/": path, "?": { package: "?*" } }))
           ],
           appID,
-          paths: [`${PACKAGE_LINK_PREFIX}/*`, `${ESIM_LINK_PREFIX}/*`, ...APP_LINK_PATHS]
+          paths: [
+            `${PACKAGE_LINK_PREFIX}/*`,
+            `${ESIM_LINK_PREFIX}/*`,
+            `${REFERRAL_LINK_PREFIX}/*`,
+            ...APP_LINK_PATHS
+          ]
         }
       ]
     }
