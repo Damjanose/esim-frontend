@@ -22,6 +22,7 @@ import {
 } from "@/lib/externalPayments";
 import waitingAnimation from "@/../public/lottie/search-package.json";
 import { BinanceGuide } from "./BinanceGuide";
+import { creditIntentFields } from "../checkoutRequests";
 
 const POLL_MS = 5000;
 
@@ -34,6 +35,8 @@ export function CryptoStep({
   target,
   networks,
   minUsdt = DEFAULT_CRYPTO_MIN_USDT,
+  useCredit = false,
+  creditAppliedCents = 0,
   signInPath,
   onStarted,
   onSettled,
@@ -42,6 +45,9 @@ export function CryptoStep({
   target: ExternalCheckoutTarget;
   networks: Array<{ id: CryptoNetwork; label: string }>;
   minUsdt?: number;
+  /** The credit switch; credit is sent only when `creditAppliedCents` is above 0. */
+  useCredit?: boolean;
+  creditAppliedCents?: number;
   signInPath: string;
   onStarted?: (payment: ExternalPayment) => void;
   /** The eSIM / top-up exists; called just before navigating to it. */
@@ -70,7 +76,7 @@ export function CryptoStep({
       const response = await fetch("/bff/payments/crypto/intent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...targetBody(target), network })
+        body: JSON.stringify({ ...targetBody(target), network, ...creditIntentFields(useCredit, creditAppliedCents) })
       });
       if (response.status === 401) {
         window.location.assign(`/signin?next=${encodeURIComponent(signInPath)}`);

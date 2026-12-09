@@ -48,12 +48,18 @@ export function CheckoutPriceSection({
   // unsettled) and to avoid flashing the full price before a stored code's
   // discount is confirmed.
   const [promoPending, setPromoPending] = useState(false);
+  // The credit switch: null until the customer touches it, so it follows the balance (on when > 0).
+  const [creditSwitch, setCreditSwitch] = useState<boolean | null>(null);
   // A games streak reward is applied by the backend with no code; the quote shows it.
+  // Until the balance is known the quote asks for credit, and it applies nothing when there is none.
   const quote = useCheckoutQuote({
     packageId: plan.id,
     promoCode: promo?.promoCode ?? null,
+    useCredit: creditSwitch ?? true,
     enabled: Boolean(accountEmail) && !promoPending
   });
+  const creditOn = creditSwitch ?? (quote.credit?.availableCents ?? 0) > 0;
+  const creditAppliedCents = quote.credit?.appliedCents ?? 0;
 
   const beginCheckout = useMemo(
     () => ({ currency: GA_CURRENCY, value: roundMoney(plan.priceNumeric), items: [gaItem(plan)] }),
@@ -69,7 +75,10 @@ export function CheckoutPriceSection({
   const settledCents =
     promoPending || quote.pending
       ? null
-      : (quote.streak?.finalCustomerPriceCents ?? promo?.finalCustomerPriceCents ?? Math.round(plan.priceNumeric * 100));
+      : (quote.credit?.finalCustomerPriceCents ??
+          quote.streak?.finalCustomerPriceCents ??
+          promo?.finalCustomerPriceCents ??
+          Math.round(plan.priceNumeric * 100));
   useEffect(() => {
     if (settledCents === null) return;
     writePendingPurchase({
@@ -89,9 +98,12 @@ export function CheckoutPriceSection({
         onPromoPendingChange={setPromoPending}
         plan={plan}
         promo={promo}
+        credit={quote.credit}
+        onUseCreditChange={setCreditSwitch}
         promoPending={promoPending}
         quotePending={quote.pending}
         streak={quote.streak}
+        useCredit={creditOn}
       />
 
       <div className="min-w-0 lg:col-start-1 lg:row-start-1">
@@ -125,8 +137,11 @@ export function CheckoutPriceSection({
               accountEmail={accountEmail}
               countries={countries}
               disabled={promoPending}
+              creditAppliedCents={creditAppliedCents}
               packageId={plan.id}
               promoCode={promo?.promoCode ?? null}
+              quotePending={quote.pending}
+              useCredit={creditOn}
             />
           </div>
         )}

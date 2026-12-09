@@ -112,3 +112,26 @@ describe("games streak reward", () => {
     expect(checkoutTotal(plan(), stacked, false, { discountPct: 5, finalCustomerPriceCents: 342 })).toBe("€3.42");
   });
 });
+
+describe("checkout credit and friend discount", () => {
+  it("adds a credit line only when credit is applied", () => {
+    expect(checkoutPriceLines(plan(), null, null, 0).map((line) => line.kind)).toEqual(["plan"]);
+    expect(checkoutPriceLines(plan(), null, null, 150)).toEqual([
+      { kind: "plan", label: "Plan price", value: "€4.00" },
+      { kind: "credit", label: "Credit", value: "-€1.50" },
+    ]);
+  });
+
+  it("labels a referral code as a friend discount", () => {
+    expect(checkoutPriceLines(plan(), { ...promo, kind: "referral" }, null)).toEqual([
+      { kind: "plan", label: "Plan price", value: "€4.00" },
+      { kind: "partner", label: "Friend discount -10%", value: "-€0.40" },
+    ]);
+  });
+
+  it("takes the total from the quote's final price when a quote is given", () => {
+    expect(checkoutTotal(plan(), promo, false, null, false, 250)).toBe("€2.50");
+    expect(checkoutTotal(plan(), promo, false, null, false, null)).toBe("€3.60");
+    expect(checkoutTotal(plan(), promo, true, null, false, 250)).toBeNull();
+  });
+});

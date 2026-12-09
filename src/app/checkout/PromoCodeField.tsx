@@ -5,6 +5,7 @@ import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/app/components/Button";
 import { trackWebEvent } from "@/lib/analytics-events";
 import { FIELD_CONTROL_CLASSES, FIELD_LABEL_CLASSES, FIELD_TEXT_CLASSES } from "@/app/components/fieldClasses";
+import { initialPromo, readRefCookie } from "./checkoutRequests";
 
 export const PROMO_STORAGE_KEY = "esim2you.checkout.promo";
 const STORAGE_KEY = PROMO_STORAGE_KEY;
@@ -16,11 +17,19 @@ export type AppliedPromo = {
   finalCustomerPriceCents: number;
   /** The price after the partner code alone. */
   partnerFinalCents?: number;
+  /** "referral" for a friend's code, shown as "Friend discount". */
+  kind?: "partner" | "referral";
 };
 
 type ApplyPromoResponse =
   | { applied: false }
-  | { applied: true; discountPct: number; finalCustomerPriceCents: number; partnerFinalCents?: number };
+  | {
+      applied: true;
+      discountPct: number;
+      finalCustomerPriceCents: number;
+      partnerFinalCents?: number;
+      kind?: "partner" | "referral";
+    };
 
 type StoredPromo = { promoCode: string; packageId: string };
 
@@ -130,7 +139,8 @@ export function PromoCodeField({
         finalCustomerPriceCents: payload.data.finalCustomerPriceCents,
         ...(typeof payload.data.partnerFinalCents === "number"
           ? { partnerFinalCents: payload.data.partnerFinalCents }
-          : {})
+          : {}),
+        ...(payload.data.kind ? { kind: payload.data.kind } : {})
       };
       writeStoredPromo(packageId, promoCode);
       if (!silent) trackWebEvent({ type: "promo_tap", promoKind: "promo_code", promoId: promoCode.toUpperCase() });
@@ -150,11 +160,13 @@ export function PromoCodeField({
   }
 
   useEffect(() => {
-    const stored = readStoredPromo(packageId);
-    if (stored) {
-      setCode(stored);
+    // A stored code for this package wins; otherwise a friend's referral code from the cookie.
+    // Either one is re-checked silently, so a code the customer can't use simply doesn't apply.
+    const start = initialPromo(readStoredPromo(packageId), readRefCookie());
+    if (start) {
+      setCode(start);
       setCheckingStoredCode(true);
-      void apply(stored, { silent: true }).finally(() => setCheckingStoredCode(false));
+      void apply(start, { silent: true }).finally(() => setCheckingStoredCode(false));
     }
     // Re-check whenever the package being purchased changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -189,7 +201,7 @@ export function PromoCodeField({
       <div className="flex min-h-12 items-center justify-between gap-3 rounded-[12px] border border-outline/70 bg-surface pl-4 pr-1">
         <span className="inline-flex min-w-0 items-center gap-2 text-sm font-bold text-brandInk">
           <Check aria-hidden="true" className="shrink-0 text-brandTeal" size={16} />
-          Partner Code: {applied.promoCode.toUpperCase()} ✓
+          {applied.kind === "referral" ? "Friend discount" : "Partner Code"}: {applied.promoCode.toUpperCase()} ✓
         </span>
         <button
           className="inline-flex min-h-11 shrink-0 items-center px-3 text-xs font-bold text-brandBlue hover:text-brandInk"

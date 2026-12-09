@@ -21,12 +21,14 @@ export type CheckoutPromo = {
   discountPct: number;
   finalCustomerPriceCents: number;
   partnerFinalCents?: number;
+  /** "referral" for a friend's code, shown as "Friend discount". */
+  kind?: "partner" | "referral";
 };
 
 /** An active games streak reward, priced by the backend's /payments/quote. */
 export type CheckoutStreak = { discountPct: number; finalCustomerPriceCents: number };
 
-export type CheckoutPriceLine = { kind: "plan" | "discount" | "partner" | "streak"; label: string; value: string };
+export type CheckoutPriceLine = { kind: "plan" | "discount" | "partner" | "streak" | "credit"; label: string; value: string };
 
 /** Shown once per viewport: in section 02 below lg, in the order summary at lg+. */
 export const PAYMENT_TRUST_NOTE = "Payments are handled by Pokpay — eSIM2you never sees your card details.";
@@ -47,8 +49,11 @@ export function checkoutTotal(
   promoPending: boolean,
   streak: CheckoutStreak | null = null,
   quotePending = false,
+  quoteFinalCents: number | null = null,
 ): string | null {
   if (promoPending || quotePending) return null;
+  // The quote's total already includes the partner code, any streak reward and credit.
+  if (quoteFinalCents != null) return formatPriceFromCents(plan, quoteFinalCents);
   if (streak) return formatPriceFromCents(plan, streak.finalCustomerPriceCents);
   return promo ? formatPriceFromCents(plan, promo.finalCustomerPriceCents) : plan.price;
 }
@@ -59,11 +64,13 @@ export function checkoutTotal(
  *   A markup (hasDiscount with a higher price) shows the charged price as the plan price.
  * - Partner code: the price before it minus the backend's partner-only total; "-N%" when that isn't a saving.
  * - Games streak reward: the price before it (after any partner code) minus the quote's total.
+ * - Credit: the spendable balance the quote applied, shown as the last step down.
  */
 export function checkoutPriceLines(
   plan: DiscountPricedPlan,
   promo: CheckoutPromo | null,
   streak: CheckoutStreak | null = null,
+  creditAppliedCents = 0,
 ): CheckoutPriceLine[] {
   const lines: CheckoutPriceLine[] = [];
   const percentOff = discountPercentOff(plan);
@@ -85,7 +92,7 @@ export function checkoutPriceLines(
     const savedCents = beforeStreakCents - partnerFinalCents;
     lines.push({
       kind: "partner",
-      label: `Partner code -${promo.discountPct}%`,
+      label: `${promo.kind === "referral" ? "Friend discount" : "Partner code"} -${promo.discountPct}%`,
       value: savedCents > 0 ? `-${formatPriceFromCents(plan, savedCents)}` : `-${promo.discountPct}%`,
     });
     beforeStreakCents = partnerFinalCents;
@@ -98,6 +105,10 @@ export function checkoutPriceLines(
       label: `Games streak reward -${streak.discountPct}%`,
       value: savedCents > 0 ? `-${formatPriceFromCents(plan, savedCents)}` : `-${streak.discountPct}%`,
     });
+  }
+
+  if (creditAppliedCents > 0) {
+    lines.push({ kind: "credit", label: "Credit", value: `-${formatPriceFromCents(plan, creditAppliedCents)}` });
   }
 
   return lines;
