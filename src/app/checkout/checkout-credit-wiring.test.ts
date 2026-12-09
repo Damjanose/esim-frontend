@@ -34,7 +34,7 @@ describe("checkout referral prefill and credit wiring", () => {
 
   it("waits for the quote before creating the intent, and falls back when it fails", () => {
     // Gate: no intent while the quote for the current inputs is still loading.
-    expect(wizard).toContain("if (disabled || quotePending) return;");
+    expect(wizard).toContain('if (selectedMethod !== "card" || disabled || quotePending) return;');
     expect(wizard).toMatch(/\}, \[[^\]]*quotePending[^\]]*\]\);/);
     expect(section).toContain("quotePending={quote.pending}");
     // Pending is judged against the inputs in the same render, so a promo or credit change gates at once.
@@ -45,6 +45,23 @@ describe("checkout referral prefill and credit wiring", () => {
     expect(wizard).toContain("if (createdFor.current === key) return;");
     // A cleared charged payment must get a fresh intent even for the same inputs.
     expect(wizard).toMatch(/if \(chargedId !== null\) \{\s*createdFor\.current = null;/);
+  });
+
+  it("drops the card intent when a crypto invoice starts, and waits for the quote before showing either step", () => {
+    // Crypto with credit releases the card intent's hold, so the wizard must forget that intent.
+    expect(wizard).toMatch(/onStarted=\{\(\) => \{[\s\S]*?createdFor\.current = null;\s*setPaymentId\(null\);/);
+    // A new intent key clears the previous paymentId, so CardStep never stays on an old amount.
+    expect(wizard).toMatch(/createdFor\.current = key;[\s\S]*?setPaymentId\(null\);/);
+    // The card intent is only made while the card is the chosen method, so going back to Card makes a fresh one.
+    expect(wizard).toContain('if (selectedMethod !== "card" || disabled || quotePending) return;');
+    expect(wizard).toMatch(/\}, \[[^\]]*selectedMethod[^\]]*\]\);/);
+    // Neither step renders while the quote is pending: the amount may still change.
+    expect(wizard).toMatch(/selectedMethod === "crypto" && billingAddress && !disabled && !quotePending/);
+    expect(wizard).toMatch(/selectedMethod === "card" && paymentId && billingAddress && !chargedId && !quotePending/);
+  });
+
+  it("keeps the streak line before credit, since the quote's total already has credit taken off", () => {
+    expect(quoteHook).toContain("finalCustomerPriceCents: final + applied");
   });
 
   it("offers the switch on by default only when there is a balance", () => {

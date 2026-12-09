@@ -64,17 +64,20 @@ export function useCheckoutQuote({
         const pct = payload.data?.streakDiscountPct;
         const final = payload.data?.finalCustomerPriceCents;
         const available = payload.data?.creditAvailableCents;
+        const applied = payload.data?.creditAppliedCents ?? 0;
         if (cancelled) return;
+        // The quote's total has the credit taken off. The streak line is priced before credit
+        // (its own credit line follows), so add the credit back to keep it from counting twice.
         setStreak(
           response.ok && typeof pct === "number" && pct > 0 && typeof final === "number"
-            ? { discountPct: pct, finalCustomerPriceCents: final }
+            ? { discountPct: pct, finalCustomerPriceCents: final + applied }
             : null
         );
         setCredit(
           response.ok && typeof available === "number" && typeof final === "number"
             ? {
                 availableCents: available,
-                appliedCents: payload.data?.creditAppliedCents ?? 0,
+                appliedCents: applied,
                 finalCustomerPriceCents: final
               }
             : null

@@ -135,3 +135,17 @@ describe("checkout credit and friend discount", () => {
     expect(checkoutTotal(plan(), promo, true, null, false, 250)).toBeNull();
   });
 });
+
+describe("streak reward and credit on one order", () => {
+  it("prices the streak against the price before credit, so credit is not counted twice", () => {
+    // €24 plan, 10% streak reward = €21.60, then €5.00 of credit: the quote's total is €16.60.
+    const plan24 = plan({ price: "€24.00", priceNumeric: 24 });
+    const streak = { discountPct: 10, finalCustomerPriceCents: 2160 };
+    expect(checkoutPriceLines(plan24, null, streak, 500)).toEqual([
+      { kind: "plan", label: "Plan price", value: "€24.00" },
+      { kind: "streak", label: "Games streak reward -10%", value: "-€2.40" },
+      { kind: "credit", label: "Credit", value: "-€5.00" },
+    ]);
+    expect(checkoutTotal(plan24, null, false, streak, false, 1660)).toBe("€16.60");
+  });
+});

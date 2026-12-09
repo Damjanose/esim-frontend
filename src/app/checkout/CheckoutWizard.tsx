@@ -96,12 +96,15 @@ export function CheckoutWizard({
       createdFor.current = null;
       return;
     }
-    if (disabled || quotePending) return;
+    // Only the card needs a payment intent; crypto makes its own invoice.
+    if (selectedMethod !== "card" || disabled || quotePending) return;
     const body = intentBody({ packageId, promoCode, useCredit, creditAppliedCents });
     const key = JSON.stringify(body);
     // One intent per final price: the same inputs already have one in flight or created.
     if (createdFor.current === key) return;
     createdFor.current = key;
+    // A new key means a new amount: drop the old intent so CardStep never charges the previous one.
+    setPaymentId(null);
     let cancelled = false;
     let created = false;
 
@@ -147,7 +150,7 @@ export function CheckoutWizard({
       // An intent that never came back is retried on the next run, not skipped.
       if (!created) createdFor.current = null;
     };
-  }, [packageId, promoCode, disabled, chargedId, quotePending, useCredit, creditAppliedCents]);
+  }, [packageId, promoCode, disabled, chargedId, quotePending, useCredit, creditAppliedCents, selectedMethod]);
 
   // Safe to call repeatedly: the backend provisions once per payment id and never re-charges.
   const provision = useCallback(
@@ -275,7 +278,7 @@ export function CheckoutWizard({
             {intentError ? <p className="text-sm font-semibold text-error">{intentError}</p> : null}
           </div>
 
-          {selectedMethod === "crypto" && billingAddress && !disabled ? (
+          {selectedMethod === "crypto" && billingAddress && !disabled && !quotePending ? (
             <CryptoStep
               minUsdt={paymentMethods.cryptoMinUsdt}
               networks={paymentMethods.cryptoNetworks}
@@ -283,13 +286,19 @@ export function CheckoutWizard({
                 trackWebEvent({ type: "checkout_step", step: "pay_submit", paymentMethod: "crypto", packageId })
               }
               creditAppliedCents={creditAppliedCents}
+              onStarted={() => {
+                // A crypto invoice releases the card intent's credit hold, so the card intent is gone:
+                // going back to Card makes a fresh one.
+                createdFor.current = null;
+                setPaymentId(null);
+              }}
               signInPath={`/checkout?package=${packageId}`}
               target={{ kind: "package", packageId, promoCode }}
               useCredit={useCredit}
             />
           ) : null}
 
-          {selectedMethod === "card" && paymentId && billingAddress && !chargedId ? (
+          {selectedMethod === "card" && paymentId && billingAddress && !chargedId && !quotePending ? (
             <CardStep
               billingAddress={billingAddress}
               environment={environment}
