@@ -57,6 +57,7 @@ export const privateRoutePrefixes = [
   "/xcryptoy",
   "/xerrors",
   "/xeventsy",
+  "/xhubpricy",
   "/xloginy",
   "/xnotificationy",
   "/xpartnersy",

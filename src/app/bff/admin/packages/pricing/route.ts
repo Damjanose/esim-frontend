@@ -5,7 +5,9 @@ export async function GET(request: Request) {
   const authorization = request.headers.get("Authorization") ?? "";
   const token = authorization.replace(/^Bearer\s+/i, "").trim();
 
-  const result = await backendFetch<unknown>("/admin/packages/pricing", { token });
+  const query = new URL(request.url).search;
+
+  const result = await backendFetch<unknown>(`/admin/packages/pricing${query}`, { token });
 
   if (!result.ok) {
     return NextResponse.json(

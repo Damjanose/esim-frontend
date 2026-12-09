@@ -6,7 +6,7 @@ describe("hidden admin package pricing page", () => {
     expect(existsSync("src/app/xpricing/page.tsx")).toBe(true);
 
     const homeSource = readFileSync("src/app/page.tsx", "utf8");
-    const pageSource = readFileSync("src/app/xpricing/page.tsx", "utf8");
+    const pageSource = readFileSync("src/app/xpricing/PricingTable.tsx", "utf8");
 
     expect(homeSource).not.toContain("/xpricing");
     expect(pageSource).toContain('"use client"');
@@ -22,7 +22,7 @@ describe("hidden admin package pricing page", () => {
   it("uses the shared admin session hook instead of duplicating login logic a third time", () => {
     expect(existsSync("src/app/useAdminSession.ts")).toBe(true);
 
-    const pageSource = readFileSync("src/app/xpricing/page.tsx", "utf8");
+    const pageSource = readFileSync("src/app/xpricing/PricingTable.tsx", "utf8");
     const hookSource = readFileSync("src/app/useAdminSession.ts", "utf8");
 
     expect(pageSource).toContain("useAdminSession");
@@ -31,7 +31,7 @@ describe("hidden admin package pricing page", () => {
   });
 
   it("renders a markup / discount table with per-row editing, bulk panels and the pricing basis", () => {
-    const pageSource = readFileSync("src/app/xpricing/page.tsx", "utf8");
+    const pageSource = readFileSync("src/app/xpricing/PricingTable.tsx", "utf8");
 
     expect(pageSource).toContain("/bff/admin/packages/pricing");
     expect(pageSource).toContain("response.status === 401");
@@ -76,7 +76,7 @@ describe("hidden admin package pricing page", () => {
   });
 
   it("renders a reset-to-default panel and per-row reset action", () => {
-    const pageSource = readFileSync("src/app/xpricing/page.tsx", "utf8");
+    const pageSource = readFileSync("src/app/xpricing/PricingTable.tsx", "utf8");
 
     expect(pageSource).toContain("/bff/admin/packages/pricing/reset");
     expect(pageSource).toContain("Reset to default");
@@ -87,7 +87,7 @@ describe("hidden admin package pricing page", () => {
   it("renders hidden admin navigation including price management", () => {
     expect(existsSync("src/app/AdminNav.tsx")).toBe(true);
 
-    const pageSource = readFileSync("src/app/xpricing/page.tsx", "utf8");
+    const pageSource = readFileSync("src/app/xpricing/PricingTable.tsx", "utf8");
     const navSource = readFileSync("src/app/AdminNav.tsx", "utf8");
 
     expect(pageSource).toContain("AdminNav");
@@ -133,7 +133,7 @@ describe("hidden admin package pricing page", () => {
   });
 
   it("has a dedicated trending-order table with reorder arrows and remove, saved via trendingOrder", () => {
-    const pageSource = readFileSync("src/app/xpricing/page.tsx", "utf8");
+    const pageSource = readFileSync("src/app/xpricing/PricingTable.tsx", "utf8");
     const browseSource = readFileSync("src/app/destinations/DestinationBrowse.tsx", "utf8");
 
     expect(pageSource).toContain("Trending order");
@@ -151,7 +151,7 @@ describe("hidden admin package pricing page", () => {
   });
 
   it("paginates the packages table at 30 rows and keeps search/filter when the page changes", () => {
-    const pageSource = readFileSync("src/app/xpricing/page.tsx", "utf8");
+    const pageSource = readFileSync("src/app/xpricing/PricingTable.tsx", "utf8");
 
     expect(pageSource).toContain("const PAGE_SIZE = 30;");
     expect(pageSource).toContain("filtered.slice(pageStart, pageStart + PAGE_SIZE)");

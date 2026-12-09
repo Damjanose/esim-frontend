@@ -34,7 +34,7 @@ describe("hidden admin referral program page", () => {
   it("is listed in the admin navigation under Money", () => {
     const navSource = readFileSync("src/app/AdminNav.tsx", "utf8");
     expect(navSource).toContain('{ href: "/xreferraly", label: "Referrals", full: "Referral program", Icon: Gift }');
-    expect(navSource).toContain('{ title: "Money", hrefs: ["/xloginy", "/xpricing", "/xcryptoy", "/xpartnersy", "/xreferraly", "/xsuppliery"] }');
+    expect(navSource).toContain('{ title: "Money", hrefs: ["/xloginy", "/xpricing", "/xhubpricy", "/xcryptoy", "/xpartnersy", "/xreferraly", "/xsuppliery"] }');
   });
 
   it("is treated as a private admin route for SEO", () => {
