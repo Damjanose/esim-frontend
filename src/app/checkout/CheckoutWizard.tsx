@@ -9,7 +9,7 @@ import { PAYMENT_TRUST_NOTE } from "@/lib/checkoutSummary";
 import { availableWebMethods, type PaymentMethod } from "@/lib/externalPayments";
 import { trackWebEvent } from "@/lib/analytics-events";
 import { RecoveryPanel } from "./RecoveryPanel";
-import { intentBody } from "./checkoutRequests";
+import { clearRefCookie, intentBody } from "./checkoutRequests";
 import { PaymentMethodPicker } from "./PaymentMethodPicker";
 import { usePaymentMethods } from "./usePaymentMethods";
 import { BillingStep } from "./steps/BillingStep";
@@ -169,6 +169,7 @@ export function CheckoutWizard({
 
         if (response.ok && payload.data?.order) {
           clearChargedPayment();
+          clearRefCookie();
           // Lands on the existing order page — same destination the hosted-redirect
           // flow ended at (/account/{orderId}?new=1), via client navigation.
           router.push(`/account/${payload.data.order.id}?new=1`);
@@ -292,6 +293,7 @@ export function CheckoutWizard({
                 createdFor.current = null;
                 setPaymentId(null);
               }}
+              onSettled={() => clearRefCookie()}
               signInPath={`/checkout?package=${packageId}`}
               target={{ kind: "package", packageId, promoCode }}
               useCredit={useCredit}

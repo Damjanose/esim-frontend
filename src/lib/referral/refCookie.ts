@@ -21,3 +21,8 @@ export function refCookieString(code: string): string | null {
   if (!value) return null;
   return `${REF_COOKIE.name}=${value}; Max-Age=${REF_COOKIE.maxAge}; Path=${REF_COOKIE.path}; SameSite=Lax`;
 }
+
+/** The `document.cookie` assignment that expires the referral cookie, on the same path it was set on. */
+export function clearRefCookieString(): string {
+  return `${REF_COOKIE.name}=; Max-Age=0; Path=${REF_COOKIE.path}; SameSite=Lax`;
+}

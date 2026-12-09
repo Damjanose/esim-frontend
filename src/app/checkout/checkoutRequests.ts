@@ -1,4 +1,4 @@
-import { REF_COOKIE, refCookieValue } from "@/lib/referral/refCookie";
+import { REF_COOKIE, clearRefCookieString, refCookieValue } from "@/lib/referral/refCookie";
 
 /**
  * Pure request builders for the checkout. They only shape request bodies, so they
@@ -25,6 +25,12 @@ export function readRefCookie(): string | null {
     .map((part) => part.trim())
     .find((part) => part.startsWith(prefix));
   return entry ? decodeURIComponent(entry.slice(prefix.length)) : null;
+}
+
+/** Expires the referral cookie once an order has completed, so later checkouts don't prefill a spent code. */
+export function clearRefCookie() {
+  if (typeof document === "undefined") return;
+  document.cookie = clearRefCookieString();
 }
 
 /** Body for POST /bff/checkout/quote. `useCredit` is included only when true. */

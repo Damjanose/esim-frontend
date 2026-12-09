@@ -9,6 +9,7 @@ const wizard = read("src/app/checkout/CheckoutWizard.tsx");
 const cryptoStep = read("src/app/checkout/steps/CryptoStep.tsx");
 const quoteHook = read("src/app/checkout/useCheckoutQuote.ts");
 const toggle = read("src/app/checkout/CreditToggle.tsx");
+const checkoutRequests = read("src/app/checkout/checkoutRequests.ts");
 
 describe("checkout referral prefill and credit wiring", () => {
   it("prefills the promo field from the referral cookie when nothing is stored", () => {
@@ -67,5 +68,19 @@ describe("checkout referral prefill and credit wiring", () => {
   it("offers the switch on by default only when there is a balance", () => {
     expect(toggle).toContain("Use ");
     expect(toggle).toContain("role=\"switch\"");
+  });
+
+  it("clears the referral cookie once an order completes, so later checkouts don't prefill a spent code", () => {
+    expect(checkoutRequests).toContain("export function clearRefCookie()");
+    expect(checkoutRequests).toContain("document.cookie = clearRefCookieString();");
+    // Card: provision succeeded, before navigating to the order.
+    expect(wizard).toMatch(/if \(response\.ok && payload\.data\?\.order\) \{\s*clearChargedPayment\(\);\s*clearRefCookie\(\);/);
+    // Crypto: the eSIM / top-up exists, just before navigating.
+    expect(wizard).toMatch(/<CryptoStep[\s\S]*?onSettled=\{\(\) => clearRefCookie\(\)\}/);
+  });
+
+  it("drops a rejected cookie code from the promo field and clears the cookie", () => {
+    expect(promoField).toContain("clearRefCookie");
+    expect(promoField).toMatch(/if \(!payload\.data\?\.applied\) \{[\s\S]*?if \(silent && promoCode\.toUpperCase\(\) === readRefCookie\(\)\?\.toUpperCase\(\)\) \{\s*clearRefCookie\(\);\s*setCode\(""\);/);
   });
 });

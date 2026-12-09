@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REF_COOKIE, refCookieString, refCookieValue } from "./refCookie";
+import { REF_COOKIE, clearRefCookieString, refCookieString, refCookieValue } from "./refCookie";
 
 describe("referral cookie", () => {
   it("normalises the code and accepts only the referral alphabet", () => {
@@ -25,5 +25,9 @@ describe("referral cookie", () => {
   it("builds the document.cookie string only for a valid code", () => {
     expect(refCookieString("ab3cd4ef")).toBe("ref_code=AB3CD4EF; Max-Age=2592000; Path=/; SameSite=Lax");
     expect(refCookieString("nope")).toBeNull();
+  });
+
+  it("builds the document.cookie string that expires the ref_code cookie on the same path", () => {
+    expect(clearRefCookieString()).toBe("ref_code=; Max-Age=0; Path=/; SameSite=Lax");
   });
 });

@@ -5,7 +5,7 @@ import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/app/components/Button";
 import { trackWebEvent } from "@/lib/analytics-events";
 import { FIELD_CONTROL_CLASSES, FIELD_LABEL_CLASSES, FIELD_TEXT_CLASSES } from "@/app/components/fieldClasses";
-import { initialPromo, readRefCookie } from "./checkoutRequests";
+import { clearRefCookie, initialPromo, readRefCookie } from "./checkoutRequests";
 
 export const PROMO_STORAGE_KEY = "esim2you.checkout.promo";
 const STORAGE_KEY = PROMO_STORAGE_KEY;
@@ -125,6 +125,11 @@ export function PromoCodeField({
 
       if (!payload.data?.applied) {
         clearStoredPromo();
+        // A rejected referral cookie code must not keep prefilling, or the customer sees a dead code.
+        if (silent && promoCode.toUpperCase() === readRefCookie()?.toUpperCase()) {
+          clearRefCookie();
+          setCode("");
+        }
         setApplied(null);
         onChange(null);
         if (!silent) {
