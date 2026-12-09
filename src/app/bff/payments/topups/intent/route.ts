@@ -14,9 +14,9 @@ type PaymentSession = {
 };
 
 export async function POST(request: Request) {
-  let body: { order_id?: unknown; package_id?: unknown };
+  let body: { order_id?: unknown; package_id?: unknown; use_credit?: unknown };
   try {
-    body = (await request.json()) as { order_id?: unknown; package_id?: unknown };
+    body = (await request.json()) as { order_id?: unknown; package_id?: unknown; use_credit?: unknown };
   } catch {
     return errorJson("Invalid request body", 400);
   }
@@ -27,6 +27,7 @@ export async function POST(request: Request) {
       ? String(rawOrderId).trim()
       : "";
   const packageId = typeof body.package_id === "string" ? body.package_id.trim() : "";
+  const useCredit = body.use_credit === true;
 
   if (!orderId) {
     return errorJson("We could not tell which eSIM to top up.", 400);
@@ -42,7 +43,12 @@ export async function POST(request: Request) {
   const attempt = await callWithSession(readSessionTokens(request), (token) =>
     backendFetch<PaymentSession>("/payments/topups/intent", {
       method: "POST",
-      body: { order_id: rawOrderId, package_id: packageId, return_url: returnUrl },
+      body: {
+        order_id: rawOrderId,
+        package_id: packageId,
+        return_url: returnUrl,
+        ...(useCredit ? { useCredit: true } : {})
+      },
       token,
       clientUserAgent: getClientUserAgent(request)
     })
