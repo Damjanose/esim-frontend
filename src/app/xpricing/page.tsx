@@ -10,7 +10,7 @@ type DiscountType = "percentage" | "flat";
 type DiscountDirection = "decrease" | "increase";
 const PAGE_SIZE = 30;
 
-type RowFilter = "all" | "adjust" | "trending" | "discount-label";
+type RowFilter = "all" | "adjust" | "trending" | "discount-label" | "provider:airalo" | "provider:esimhub";
 
 type PricingRow = {
   packageId: string;
@@ -19,6 +19,8 @@ type PricingRow = {
   countryCode: string | null;
   flagUrl: string | null;
   type: string;
+  /** Supplier of this package. Older backends omit it, so the column only shows when present. */
+  provider?: string | null;
   network: string | null;
   dataLabel: string;
   durationDays: number;
@@ -287,12 +289,18 @@ export default function AdminPricingPage() {
           return draft.trending;
         case "discount-label":
           return draft.discountLabel;
+        case "provider:airalo":
+          return (row.provider ?? "airalo") === "airalo";
+        case "provider:esimhub":
+          return row.provider === "esimhub";
         default:
           return true;
       }
     });
     return rows;
   }, [drafts, packages, rowFilter, search]);
+
+  const hasProvider = useMemo(() => packages.some((row) => row.provider != null), [packages]);
 
   // Pagination only slices the filtered list; search/filter live in their own state, so changing
   // page never resets them. Changing search or filter jumps back to page 1.
@@ -1063,6 +1071,8 @@ export default function AdminPricingPage() {
                     <option value="adjust">Adjust on</option>
                     <option value="trending">Trending on</option>
                     <option value="discount-label">Discount label on</option>
+                    {hasProvider ? <option value="provider:airalo">Supplier: Airalo</option> : null}
+                    {hasProvider ? <option value="provider:esimhub">Supplier: eSIMHub</option> : null}
                   </select>
                 </div>
                 <div className="flex items-center gap-3">
@@ -1089,6 +1099,11 @@ export default function AdminPricingPage() {
                       <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-muted">
                         Type
                       </th>
+                      {hasProvider ? (
+                        <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-muted">
+                          Supplier
+                        </th>
+                      ) : null}
                       <th className="px-3 py-3 text-[10px] font-black uppercase tracking-wide text-muted">
                         Network
                       </th>
@@ -1160,6 +1175,7 @@ export default function AdminPricingPage() {
                           <td className="px-3 py-3 text-muted" title={row.type}>
                             <Cpu aria-hidden="true" size={18} />
                           </td>
+                          {hasProvider ? <td className="px-3 py-3 text-midnight">{row.provider ?? "airalo"}</td> : null}
                           <td className="px-3 py-3 text-midnight">{row.network ?? "N/A"}</td>
                           <td className="whitespace-nowrap px-3 py-3 text-midnight">{row.dataLabel}</td>
                           <td className="whitespace-nowrap px-3 py-3 text-midnight">{row.durationDays} days</td>
@@ -1311,7 +1327,7 @@ export default function AdminPricingPage() {
                     })}
                     {filtered.length === 0 ? (
                       <tr>
-                        <td className="px-5 py-8 text-center font-bold text-muted" colSpan={15}>
+                        <td className="px-5 py-8 text-center font-bold text-muted" colSpan={hasProvider ? 16 : 15}>
                           {isLoading ? "Loading packages..." : "No packages found"}
                         </td>
                       </tr>
