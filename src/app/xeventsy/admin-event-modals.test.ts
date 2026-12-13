@@ -58,13 +58,20 @@ describe("hidden event modals admin list page", () => {
     expect(pageSource).not.toContain("alert(");
   });
 
-  it("deletes a modal through DELETE on the detail BFF route after a two-step inline confirm", () => {
+  it("deletes a modal through DELETE on the detail BFF route after a confirm modal", () => {
     const pageSource = readFileSync("src/app/xeventsy/page.tsx", "utf8");
 
     expect(pageSource).toContain('method: "DELETE"');
     expect(pageSource).toContain("Delete");
-    expect(pageSource).toContain("Confirm delete");
+    // The confirm is a native <dialog> opened as a modal, naming the event being deleted.
+    expect(pageSource).toContain("<dialog");
+    expect(pageSource).toContain("showModal()");
+    expect(pageSource).toContain("Delete event modal?");
+    expect(pageSource).toContain("deleteTarget.title");
+    expect(pageSource).toContain("Yes, delete it");
     expect(pageSource).toContain("votes and winners");
+    // No inline confirm left in the row.
+    expect(pageSource).not.toContain("Confirm delete");
   });
 
   it("colors status chips by time state and has an empty state", () => {

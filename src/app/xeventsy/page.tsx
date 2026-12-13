@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Megaphone, Plus, RefreshCw } from "lucide-react";
 import { AdminNav } from "../AdminNav";
 import { AdminLoginCard } from "../AdminLoginCard";
 import { useAdminSession } from "../useAdminSession";
+import { Button } from "@/app/components/Button";
 import { adminFetch } from "./api";
 import { hasVoteBlock, type EventModalRecord } from "./eventModal";
 import { resultsHref } from "./editor/editor";
@@ -40,14 +41,24 @@ export default function AdminEventModalsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
-  // One row at a time can ask to confirm an archive or a permanent delete.
-  const [confirming, setConfirming] = useState<{ id: string; kind: "archive" | "delete" } | null>(null);
+  // One row at a time can ask to confirm an archive (inline in the row).
+  const [confirming, setConfirming] = useState<{ id: string; kind: "archive" } | null>(null);
+  // A permanent delete is confirmed in a modal <dialog> that names the event.
+  const [deleteTarget, setDeleteTarget] = useState<EventModalRecord | null>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const [timeZone, setTimeZone] = useState("");
 
   useEffect(() => {
     // Set after mount so the server render and the first client render match.
     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
   }, []);
+
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (!dialog) return;
+    if (deleteTarget && !dialog.open) dialog.showModal();
+    if (!deleteTarget && dialog.open) dialog.close();
+  }, [deleteTarget]);
 
   const loadModals = useCallback(
     async (nextToken: string) => {
@@ -101,7 +112,7 @@ export default function AdminEventModalsPage() {
       onUnauthorized: handleUnauthorized
     });
     setBusyId(null);
-    setConfirming(null);
+    setDeleteTarget(null);
     if (result.ok) {
       setNotice("Deleted.");
       await loadModals(token);
@@ -197,7 +208,6 @@ export default function AdminEventModalsPage() {
                     {modals.map((modal) => {
                       const busy = busyId === modal.id;
                       const archiving = confirming?.id === modal.id && confirming.kind === "archive";
-                      const deleting = confirming?.id === modal.id && confirming.kind === "delete";
                       return (
                         <tr key={modal.id}>
                           <td className="px-5 py-3 font-semibold text-midnight">
@@ -253,7 +263,7 @@ export default function AdminEventModalsPage() {
                                   Publish
                                 </button>
                               ) : null}
-                              {modal.status !== "archived" && !archiving && !deleting ? (
+                              {modal.status !== "archived" && !archiving ? (
                                 <button
                                   className={ROW_BUTTON}
                                   disabled={busy}
@@ -283,38 +293,15 @@ export default function AdminEventModalsPage() {
                                   </button>
                                 </>
                               ) : null}
-                              {!archiving && !deleting ? (
+                              {!archiving ? (
                                 <button
                                   className={`${ROW_BUTTON} text-red-700`}
                                   disabled={busy}
-                                  onClick={() => setConfirming({ id: modal.id, kind: "delete" })}
+                                  onClick={() => setDeleteTarget(modal)}
                                   type="button"
                                 >
                                   Delete
                                 </button>
-                              ) : null}
-                              {deleting ? (
-                                <>
-                                  <span className="text-xs font-semibold text-red-700">
-                                    Deletes it for good, with its stats, votes and winners.
-                                  </span>
-                                  <button
-                                    className={`${ROW_BUTTON} border-red-300 text-red-700`}
-                                    disabled={busy}
-                                    onClick={() => void deleteModal(modal.id)}
-                                    type="button"
-                                  >
-                                    Confirm delete
-                                  </button>
-                                  <button
-                                    className={ROW_BUTTON}
-                                    disabled={busy}
-                                    onClick={() => setConfirming(null)}
-                                    type="button"
-                                  >
-                                    Cancel
-                                  </button>
-                                </>
                               ) : null}
                             </div>
                           </td>
@@ -328,6 +315,51 @@ export default function AdminEventModalsPage() {
           </div>
         )}
       </div>
+
+      <dialog
+        ref={deleteDialogRef}
+        aria-labelledby="delete-event-modal-title"
+        onCancel={(event) => {
+          // Escape must not close the dialog while the delete request is running.
+          if (busyId) event.preventDefault();
+        }}
+        onClick={(event) => {
+          if (event.target === deleteDialogRef.current && !busyId) setDeleteTarget(null);
+        }}
+        onClose={() => setDeleteTarget(null)}
+        className="m-auto w-[min(420px,calc(100vw-2.5rem))] rounded-[18px] border border-line p-0 backdrop:bg-midnight/40"
+      >
+        {deleteTarget ? (
+          <div className="p-6">
+            <h3 id="delete-event-modal-title" className="text-lg font-black text-red-700">
+              Delete event modal?
+            </h3>
+            <p className="mt-3 text-sm font-semibold text-midnight">{deleteTarget.title}</p>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              Deletes it for good, with its stats, votes and winners. This cannot be undone.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button
+                loading={busyId === deleteTarget.id}
+                onClick={() => void deleteModal(deleteTarget.id)}
+                tone="danger"
+                type="button"
+              >
+                Yes, delete it
+              </Button>
+              <Button
+                disabled={busyId === deleteTarget.id}
+                onClick={() => setDeleteTarget(null)}
+                tone="brand"
+                type="button"
+                variant="tint"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </dialog>
     </>
   );
 }
