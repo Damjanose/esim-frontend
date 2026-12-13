@@ -12,12 +12,10 @@ import {
   HelpCircle,
   LifeBuoy,
   LogOut,
-  Mail,
   Map,
   Megaphone,
   MessageSquareQuote,
   Gift,
-  Truck,
   Percent,
   Rocket,
   TrendingUp,
@@ -42,7 +40,6 @@ const adminLinks: Array<{
   { href: "/xinsightsy", label: "Insights", full: "Growth insights", Icon: TrendingUp },
   { href: "/xloginy", label: "Sales", full: "Purchase dashboard", Icon: BarChart3 },
   { href: "/xpricing", label: "Pricing", full: "Price management", Icon: Percent },
-  { href: "/xhubpricy", label: "Hub pricing", full: "eSIMHub pricing", Icon: Percent },
   { href: "/xerrors", label: "Errors", full: "Error Inbox", Icon: Bug },
   { href: "/xcryptoy", label: "Crypto", full: "Crypto payment reviews", Icon: Coins },
   { href: "/xversion", label: "Version", full: "App version", Icon: Rocket },
@@ -50,11 +47,9 @@ const adminLinks: Array<{
   { href: "/xactivityy", label: "Activity", full: "User activity", Icon: Activity },
   { href: "/xpartnersy", label: "Partners", full: "Partner program", Icon: Users },
   { href: "/xsupport", label: "Support", full: "Support inbox", Icon: LifeBuoy },
-  { href: "/xmailx", label: "Mail", full: "Mailbox", Icon: Mail },
   { href: "/xtestimonialsy", label: "Quotes", full: "Testimonials", Icon: MessageSquareQuote },
   { href: "/xtripplany", label: "Trips", full: "Trip plans", Icon: Map },
   { href: "/xreferraly", label: "Referrals", full: "Referral program", Icon: Gift },
-  { href: "/xsuppliery", label: "Suppliers", full: "eSIM suppliers", Icon: Truck },
   { href: "/xstreaky", label: "Streak", full: "Games streak promo", Icon: Flame },
   { href: "/xtroubley", label: "Troubleshooting", full: "Assistant troubleshooting", Icon: HelpCircle },
   { href: "/xeventsy", label: "Modals", full: "Event modals", Icon: Megaphone }
@@ -63,8 +58,8 @@ const adminLinks: Array<{
 /** Sidebar sections, named by what an admin is trying to do. Every href in adminLinks belongs to exactly one. */
 export const adminNavGroups: Array<{ title: string; hrefs: string[] }> = [
   { title: "Growth", hrefs: ["/xinsightsy"] },
-  { title: "Money", hrefs: ["/xloginy", "/xpricing", "/xhubpricy", "/xcryptoy", "/xpartnersy", "/xreferraly", "/xsuppliery"] },
-  { title: "People", hrefs: ["/xsupport", "/xmailx", "/xactivityy", "/xnotificationy", "/xtestimonialsy"] },
+  { title: "Money", hrefs: ["/xloginy", "/xpricing", "/xcryptoy", "/xpartnersy", "/xreferraly"] },
+  { title: "People", hrefs: ["/xsupport", "/xactivityy", "/xnotificationy", "/xtestimonialsy"] },
   { title: "Product", hrefs: ["/xtripplany", "/xstreaky", "/xtroubley", "/xeventsy"] },
   { title: "System", hrefs: ["/xerrors", "/xversion"] }
 ];
