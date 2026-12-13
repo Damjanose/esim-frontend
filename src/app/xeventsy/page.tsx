@@ -40,7 +40,8 @@ export default function AdminEventModalsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [confirmArchiveId, setConfirmArchiveId] = useState<string | null>(null);
+  // One row at a time can ask to confirm an archive or a permanent delete.
+  const [confirming, setConfirming] = useState<{ id: string; kind: "archive" | "delete" } | null>(null);
   const [timeZone, setTimeZone] = useState("");
 
   useEffect(() => {
@@ -81,9 +82,28 @@ export default function AdminEventModalsPage() {
       onUnauthorized: handleUnauthorized
     });
     setBusyId(null);
-    setConfirmArchiveId(null);
+    setConfirming(null);
     if (result.ok) {
       setNotice(successNotice);
+      await loadModals(token);
+    } else {
+      setError(result.message);
+    }
+  }
+
+  async function deleteModal(id: string) {
+    setBusyId(id);
+    setError("");
+    setNotice("");
+    const result = await adminFetch<{ deleted: true }>(`/${encodeURIComponent(id)}`, {
+      token,
+      method: "DELETE",
+      onUnauthorized: handleUnauthorized
+    });
+    setBusyId(null);
+    setConfirming(null);
+    if (result.ok) {
+      setNotice("Deleted.");
       await loadModals(token);
     } else {
       setError(result.message);
@@ -176,7 +196,8 @@ export default function AdminEventModalsPage() {
                   <tbody className="divide-y divide-line">
                     {modals.map((modal) => {
                       const busy = busyId === modal.id;
-                      const archiving = confirmArchiveId === modal.id;
+                      const archiving = confirming?.id === modal.id && confirming.kind === "archive";
+                      const deleting = confirming?.id === modal.id && confirming.kind === "delete";
                       return (
                         <tr key={modal.id}>
                           <td className="px-5 py-3 font-semibold text-midnight">
@@ -232,11 +253,11 @@ export default function AdminEventModalsPage() {
                                   Publish
                                 </button>
                               ) : null}
-                              {modal.status !== "archived" && !archiving ? (
+                              {modal.status !== "archived" && !archiving && !deleting ? (
                                 <button
                                   className={ROW_BUTTON}
                                   disabled={busy}
-                                  onClick={() => setConfirmArchiveId(modal.id)}
+                                  onClick={() => setConfirming({ id: modal.id, kind: "archive" })}
                                   type="button"
                                 >
                                   Archive
@@ -255,7 +276,40 @@ export default function AdminEventModalsPage() {
                                   <button
                                     className={ROW_BUTTON}
                                     disabled={busy}
-                                    onClick={() => setConfirmArchiveId(null)}
+                                    onClick={() => setConfirming(null)}
+                                    type="button"
+                                  >
+                                    Cancel
+                                  </button>
+                                </>
+                              ) : null}
+                              {!archiving && !deleting ? (
+                                <button
+                                  className={`${ROW_BUTTON} text-red-700`}
+                                  disabled={busy}
+                                  onClick={() => setConfirming({ id: modal.id, kind: "delete" })}
+                                  type="button"
+                                >
+                                  Delete
+                                </button>
+                              ) : null}
+                              {deleting ? (
+                                <>
+                                  <span className="text-xs font-semibold text-red-700">
+                                    Deletes it for good, with its stats, votes and winners.
+                                  </span>
+                                  <button
+                                    className={`${ROW_BUTTON} border-red-300 text-red-700`}
+                                    disabled={busy}
+                                    onClick={() => void deleteModal(modal.id)}
+                                    type="button"
+                                  >
+                                    Confirm delete
+                                  </button>
+                                  <button
+                                    className={ROW_BUTTON}
+                                    disabled={busy}
+                                    onClick={() => setConfirming(null)}
                                     type="button"
                                   >
                                     Cancel

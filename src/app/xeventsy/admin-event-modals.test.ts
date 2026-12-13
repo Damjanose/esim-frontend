@@ -58,6 +58,15 @@ describe("hidden event modals admin list page", () => {
     expect(pageSource).not.toContain("alert(");
   });
 
+  it("deletes a modal through DELETE on the detail BFF route after a two-step inline confirm", () => {
+    const pageSource = readFileSync("src/app/xeventsy/page.tsx", "utf8");
+
+    expect(pageSource).toContain('method: "DELETE"');
+    expect(pageSource).toContain("Delete");
+    expect(pageSource).toContain("Confirm delete");
+    expect(pageSource).toContain("votes and winners");
+  });
+
   it("colors status chips by time state and has an empty state", () => {
     const pageSource = readFileSync("src/app/xeventsy/page.tsx", "utf8");
 
