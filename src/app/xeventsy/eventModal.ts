@@ -202,7 +202,8 @@ export const ROUTE_OPTIONS: Array<{ value: string; label: string; needsSlug?: bo
   { value: "/become-a-partner", label: "Become a partner" },
   { value: "/activity", label: "Activity" },
   { value: "/currency", label: "Currency" },
-  { value: "/redeem-gift", label: "Redeem gift" }
+  { value: "/redeem-gift", label: "Redeem gift" },
+  { value: "/invite", label: "Invite friends (new app versions only)" }
 ];
 
 export const LOCALES: Array<{ code: string; label: string }> = [

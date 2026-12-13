@@ -163,8 +163,9 @@ describe("constants", () => {
     expect(first.options).not.toBe(second.options);
   });
 
-  it("lists the twelve allowed routes and marks the country page as needing a slug", () => {
-    expect(ROUTE_OPTIONS).toHaveLength(12);
+  it("lists the thirteen allowed routes and marks the country page as needing a slug", () => {
+    expect(ROUTE_OPTIONS).toHaveLength(13);
+    expect(ROUTE_OPTIONS.find((option) => option.value === "/invite")?.label).toMatch(/invite/i);
     expect(ROUTE_OPTIONS.map((option) => option.value)).toContain("/(tabs)/marketplace");
     expect(ROUTE_OPTIONS.find((option) => option.value === "/country/[slug]")?.needsSlug).toBe(
       true
