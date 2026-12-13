@@ -150,3 +150,4 @@ Focus for this repo is **web**. Sessions should not load mobile or backend feedA
 | 2026-12-09 | [eSIMHub admin](2026-12-09_esimhub-admin.md) | /xsuppliery admin page + BFF for the eSIMHub supplier, Supplier column on /xpricing (f399) |
 | 2026-12-09 | [eSIMHub admin views](2026-12-09_esimhub-admin-views.md) | /xhubpricy via shared PricingTable, Supplier filter on /xloginy, eSIMHub orders card on /xsuppliery (f400) |
 | 2026-12-13 | [remove eSIMHub and mailbox](2026-12-13_remove-esimhub-and-mailbox.md) | eSIMHub admin UI (PRs #46, #48) reverted and /xmailx mailbox deleted (f401-f402) |
+| 2026-12-13 | [referral always on + referrers](2026-12-13_referral-always-on-referrers.md) | /xreferraly always on, Referrers table with click-to-filter (f403-f404) |
