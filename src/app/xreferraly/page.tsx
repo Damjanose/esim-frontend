@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LogOut, RefreshCw } from "lucide-react";
 import { AdminNav } from "../AdminNav";
 import { AdminLoginCard } from "../AdminLoginCard";
 import { useAdminSession } from "../useAdminSession";
+import { buildReferralsPath } from "./referrals-query";
 
 type ReferralSettings = {
-  enabled: boolean;
+  /** The API still returns this (always true); the page ignores it. */
+  enabled?: boolean;
   friendDiscountPct: number;
   cashbackPct: number;
   holdDays: number;
@@ -33,6 +35,21 @@ type Referral = {
   createdAt: string;
 };
 
+type ReferrerSummary = {
+  referrerEmail: string;
+  code: string | null;
+  friends: number;
+  blockedOrCancelled: number;
+  earnedCents: number;
+  pendingCents: number;
+  availableCents: number;
+  usedCents: number;
+  expiredCents: number;
+  lastReferralAt: string;
+};
+
+type ReferrersPayload = { status?: string; data?: { items: ReferrerSummary[] }; message?: string };
+
 type ReferralPage = { items: Referral[]; nextCursor: string | null };
 
 type SettingsPayload = { status?: string; data?: ReferralSettings; message?: string };
@@ -41,7 +58,6 @@ type CancelPayload = { status?: string; data?: { id: string; status: string }; m
 
 /** Form state: numbers as strings so a half-typed value doesn't snap back. */
 type Draft = {
-  enabled: boolean;
   friendDiscountPct: string;
   cashbackPct: string;
   holdDays: string;
@@ -88,7 +104,6 @@ class AdminRequestError extends Error {
 
 function toDraft(settings: ReferralSettings): Draft {
   return {
-    enabled: settings.enabled,
     friendDiscountPct: String(settings.friendDiscountPct),
     cashbackPct: String(settings.cashbackPct),
     holdDays: String(settings.holdDays),
@@ -96,6 +111,11 @@ function toDraft(settings: ReferralSettings): Draft {
     expiryMonths: String(settings.expiryMonths),
     monthlyRewardLimit: String(settings.monthlyRewardLimit)
   };
+}
+
+function formatDay(value: string | null | undefined) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(value));
 }
 
 function formatDate(value: string | null | undefined) {
@@ -114,7 +134,11 @@ export default function AdminReferralProgramPage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [referrers, setReferrers] = useState<ReferrerSummary[]>([]);
+  const [referrersLoaded, setReferrersLoaded] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
+  const [referrerFilter, setReferrerFilter] = useState("");
+  const listRef = useRef<HTMLElement | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [cancelingId, setCancelingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -140,18 +164,14 @@ export default function AdminReferralProgramPage() {
     return payload as T;
   }
 
-  async function fetchReferralPage(filter: string, cursor: string | null, nextToken = token) {
-    const params = new URLSearchParams();
-    if (filter) params.set("status", filter);
-    if (cursor) params.set("cursor", cursor);
-    const query = params.toString();
-    const path = query ? `/bff/admin/referrals?${query}` : "/bff/admin/referrals";
+  async function fetchReferralPage(filter: string, referrer: string, cursor: string | null, nextToken = token) {
+    const path = buildReferralsPath({ status: filter, referrer, cursor });
     const payload = await adminFetch<ReferralPagePayload>(path, {}, nextToken);
     return { items: payload.data?.items ?? [], nextCursor: payload.data?.nextCursor ?? null };
   }
 
-  async function refreshList(filter = statusFilter) {
-    const page = await fetchReferralPage(filter, null);
+  async function refreshList(filter = statusFilter, referrer = referrerFilter) {
+    const page = await fetchReferralPage(filter, referrer, null);
     setReferrals(page.items);
     setNextCursor(page.nextCursor);
   }
@@ -161,10 +181,13 @@ export default function AdminReferralProgramPage() {
     setIsLoading(true);
     setError("");
     try {
-      const [settingsPayload, page] = await Promise.all([
+      const [settingsPayload, page, referrersPayload] = await Promise.all([
         adminFetch<SettingsPayload>("/bff/admin/referrals/settings", {}, nextToken),
-        fetchReferralPage(statusFilter, null, nextToken)
+        fetchReferralPage(statusFilter, referrerFilter, null, nextToken),
+        adminFetch<ReferrersPayload>("/bff/admin/referrals/referrers", {}, nextToken)
       ]);
+      setReferrers(referrersPayload.data?.items ?? []);
+      setReferrersLoaded(true);
       if (!settingsPayload.data) throw new Error("Could not load the referral program");
       setDraft(toDraft(settingsPayload.data));
       setReferrals(page.items);
@@ -195,12 +218,27 @@ export default function AdminReferralProgramPage() {
     }
   }
 
+  async function changeReferrer(value: string) {
+    setReferrerFilter(value);
+    setConfirmId(null);
+    setError("");
+    setIsLoading(true);
+    try {
+      await refreshList(statusFilter, value);
+      if (value) listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load referrals");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   async function loadMore() {
     if (!nextCursor) return;
     setIsLoadingMore(true);
     setError("");
     try {
-      const page = await fetchReferralPage(statusFilter, nextCursor);
+      const page = await fetchReferralPage(statusFilter, referrerFilter, nextCursor);
       setReferrals((current) => [...current, ...page.items]);
       setNextCursor(page.nextCursor);
     } catch (err) {
@@ -228,7 +266,7 @@ export default function AdminReferralProgramPage() {
     try {
       const payload = await adminFetch<SettingsPayload>("/bff/admin/referrals/settings", {
         method: "PATCH",
-        body: JSON.stringify({ enabled: draft.enabled, ...numbers })
+        body: JSON.stringify(numbers)
       });
       if (payload.data) setDraft(toDraft(payload.data));
       setNotice("Referral settings saved.");
@@ -284,7 +322,7 @@ export default function AdminReferralProgramPage() {
             </h1>
             <p className="mt-1 max-w-2xl text-sm font-semibold text-muted">
               Customers invite friends with a code. The friend gets a discount on their first purchase and the referrer
-              earns cashback as credit once the hold period passes.
+              earns cashback as credit once the hold period passes. The program is always on.
             </p>
           </div>
           {token ? (
@@ -337,19 +375,10 @@ export default function AdminReferralProgramPage() {
               <section className="max-w-3xl rounded-2xl border border-line bg-white p-5 shadow-card">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-[10px] font-black uppercase tracking-wide text-muted">Program settings</p>
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-midnight">
-                    <input
-                      checked={draft.enabled}
-                      className="h-4 w-4 accent-cyan"
-                      onChange={(event) => update({ enabled: event.target.checked })}
-                      type="checkbox"
-                    />
-                    {draft.enabled ? "Program is on" : "Program is off"}
-                  </label>
+                  <span className="inline-flex rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 text-[10px] font-black uppercase text-green-700">
+                    Always on
+                  </span>
                 </div>
-                <p className="mt-2 text-[11px] font-bold text-red-700">
-                  Turn on only after the app version with referrals is live in both stores.
-                </p>
 
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   {NUMBER_FIELDS.map((field) => (
@@ -383,6 +412,62 @@ export default function AdminReferralProgramPage() {
             ) : null}
 
             <section className="max-w-6xl rounded-2xl border border-line bg-white p-5 shadow-card">
+              <p className="text-[10px] font-black uppercase tracking-wide text-muted">Referrers</p>
+              <p className="mt-1 text-xs font-semibold text-muted">People whose code friends used</p>
+
+              {referrers.length === 0 ? (
+                <p className="mt-3 text-xs font-semibold text-muted">
+                  {isLoading || !referrersLoaded ? "Loading..." : "No one has earned from a referral yet."}
+                </p>
+              ) : (
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full min-w-[820px] text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-line text-[10px] font-black uppercase tracking-wide text-muted">
+                        <th className="py-2 pr-3">Referrer</th>
+                        <th className="py-2 pr-3">Friends</th>
+                        <th className="py-2 pr-3">Earned</th>
+                        <th className="py-2 pr-3">Pending</th>
+                        <th className="py-2 pr-3">Available</th>
+                        <th className="py-2 pr-3">Used</th>
+                        <th className="py-2 pr-3">Expired</th>
+                        <th className="py-2">Last referral</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {referrers.map((row) => (
+                        <tr
+                          className={`border-b border-line/60 font-semibold text-midnight last:border-0 ${
+                            row.referrerEmail === referrerFilter ? "bg-cloud" : ""
+                          }`}
+                          key={row.referrerEmail}
+                        >
+                          <td className="py-2 pr-3">
+                            <button
+                              className="text-left transition hover:text-cyanDeep"
+                              onClick={() => void changeReferrer(row.referrerEmail)}
+                              type="button"
+                            >
+                              <span className="block">{row.referrerEmail}</span>
+                              <span className="block font-normal text-muted">{row.code ?? "—"}</span>
+                            </button>
+                          </td>
+                          <td className="py-2 pr-3">{row.friends}</td>
+                          <td className="py-2 pr-3">{formatEuro(row.earnedCents)}</td>
+                          <td className="py-2 pr-3">{formatEuro(row.pendingCents)}</td>
+                          <td className="py-2 pr-3">{formatEuro(row.availableCents)}</td>
+                          <td className="py-2 pr-3">{formatEuro(row.usedCents)}</td>
+                          <td className="py-2 pr-3">{formatEuro(row.expiredCents)}</td>
+                          <td className="py-2">{formatDay(row.lastReferralAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            <section className="max-w-6xl rounded-2xl border border-line bg-white p-5 shadow-card" ref={listRef}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[10px] font-black uppercase tracking-wide text-muted">Referrals</p>
                 <label className="inline-flex items-center gap-2 text-xs font-bold text-midnight">
@@ -400,6 +485,17 @@ export default function AdminReferralProgramPage() {
                   </select>
                 </label>
               </div>
+
+              {referrerFilter ? (
+                <button
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line bg-cloud px-3 py-1 text-[11px] font-bold text-midnight transition hover:border-cyan"
+                  onClick={() => void changeReferrer("")}
+                  type="button"
+                >
+                  Referrer: {referrerFilter} <span aria-hidden="true">×</span>
+                  <span className="sr-only">Clear referrer filter</span>
+                </button>
+              ) : null}
 
               {referrals.length === 0 ? (
                 <p className="mt-3 text-xs font-semibold text-muted">{isLoading ? "Loading..." : "No referrals yet"}</p>

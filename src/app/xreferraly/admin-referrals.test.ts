@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as getSettings, PATCH as patchSettings } from "@/app/bff/admin/referrals/settings/route";
 import { GET as getReferrals } from "@/app/bff/admin/referrals/route";
+import { GET as getReferrers } from "@/app/bff/admin/referrals/referrers/route";
 import { POST as cancelReferral } from "@/app/bff/admin/referrals/[id]/cancel/route";
 
 describe("hidden admin referral program page", () => {
@@ -17,7 +18,7 @@ describe("hidden admin referral program page", () => {
     const pageSource = readFileSync("src/app/xreferraly/page.tsx", "utf8");
     expect(pageSource).toContain("useAdminSession");
     expect(pageSource).toContain("/bff/admin/referrals/settings");
-    expect(pageSource).toContain("/bff/admin/referrals?");
+    expect(readFileSync("src/app/xreferraly/referrals-query.ts", "utf8")).toContain("/bff/admin/referrals?");
     expect(pageSource).toContain("/bff/admin/referrals/${");
     expect(pageSource).toContain("/cancel");
     expect(pageSource).toContain("response.status === 401");
@@ -25,10 +26,22 @@ describe("hidden admin referral program page", () => {
     expect(pageSource).toContain("nextCursor");
   });
 
-  it("warns before the program is switched on and never uses window.confirm", () => {
+  it("shows the program as always on, with no toggle and no enabled in the save body", () => {
     const pageSource = readFileSync("src/app/xreferraly/page.tsx", "utf8");
-    expect(pageSource).toContain("Turn on only after the app version with referrals is live in both stores");
+    expect(pageSource).toContain("Always on");
+    expect(pageSource).not.toContain('type="checkbox"');
+    expect(pageSource).not.toContain("enabled:");
+    expect(pageSource).not.toContain("Turn on only after");
     expect(pageSource).not.toContain("window.confirm");
+  });
+
+  it("has a Referrers section that filters the list by referrer", () => {
+    const pageSource = readFileSync("src/app/xreferraly/page.tsx", "utf8");
+    expect(pageSource).toContain("/bff/admin/referrals/referrers");
+    expect(pageSource).toContain("People whose code friends used");
+    expect(pageSource).toContain("No one has earned from a referral yet.");
+    expect(pageSource).toContain("buildReferralsPath");
+    expect(pageSource).toContain("Referrer: ");
   });
 
   it("is listed in the admin navigation under Money", () => {
@@ -100,6 +113,24 @@ describe("admin referral BFF routes", () => {
     expect(url).toContain("status=Pending");
     expect(url).toContain("cursor=ref_9");
     expect(url).not.toContain("other=");
+  });
+
+  it("forwards the referrer filter, allowing a full-length email", async () => {
+    const fetchMock = stubBackend({ items: [], nextCursor: null });
+    const email = `${"a".repeat(100)}@example.com`;
+    await getReferrals(
+      new Request(`http://localhost/bff/admin/referrals?referrer=${encodeURIComponent(email)}&status=Available`, { headers: auth })
+    );
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.searchParams.get("referrer")).toBe(email);
+    expect(url.searchParams.get("status")).toBe("Available");
+  });
+
+  it("proxies the referrers summary to the backend", async () => {
+    const fetchMock = stubBackend({ items: [] });
+    const response = await getReferrers(new Request("http://localhost/bff/admin/referrals/referrers", { headers: auth }));
+    expect(response.status).toBe(200);
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/admin/referrals/referrers");
   });
 
   it("posts cancel to the backend with the referral id", async () => {
