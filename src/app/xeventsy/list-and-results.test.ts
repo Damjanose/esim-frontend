@@ -6,11 +6,12 @@ const root = __dirname;
 const read = (...parts: string[]) => readFileSync(join(root, ...parts), "utf8");
 
 describe("create from template wiring", () => {
-  it("list page offers promo, match giveaway and blank", () => {
+  it("list page offers image, promo and match through the picker", () => {
     const page = read("page.tsx");
-    expect(page).toContain('href="/xeventsy/new?template=promo"');
-    expect(page).toContain('href="/xeventsy/new?template=match"');
-    expect(page).toContain('href="/xeventsy/new"');
+    expect(page).toContain("/xeventsy/new?template=${template}");
+    for (const template of ['"image"', '"promo"', '"match"']) {
+      expect(page).toContain(`template: ${template}`);
+    }
   });
 
   it("editor route reads the template search param and seeds the draft", () => {
@@ -26,7 +27,7 @@ describe("results page wiring", () => {
   it("list shows a Results link only for giveaways that are not drafts", () => {
     const page = read("page.tsx");
     expect(page).toContain("resultsHref(modal.id)");
-    expect(page).toMatch(/hasVoteBlock\(modal\.blocks\)[\s\S]{0,200}modal\.status !== "draft"|modal\.status !== "draft"[\s\S]{0,200}hasVoteBlock\(modal\.blocks\)/);
+    expect(page).toMatch(/hasVoteBlock\(modal\.blocks\) && !isDraft/);
   });
 
   it("results route renders ResultsShell", () => {

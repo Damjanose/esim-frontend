@@ -111,6 +111,16 @@ describe("buildDraftPreviewBody", () => {
     expect(body.draft).not.toHaveProperty("audience");
     expect(body.draft).toHaveProperty("blocks");
   });
+
+  it("drops empty blocks by default and keeps them for the block editor", async () => {
+    const { buildDraftPreviewBody } = await import("./preview");
+    const { emptyDraft, newBlock } = await import("../eventModal");
+    const draft = { ...emptyDraft(), blocks: [newBlock("heading", [])] };
+    const ids = (options?: { dropEmptyBlocks?: boolean }) =>
+      ((buildDraftPreviewBody(draft, "live", "en", options) as { draft: { blocks: unknown[] } }).draft.blocks).length;
+    expect(ids()).toBe(0);
+    expect(ids({ dropEmptyBlocks: false })).toBe(1);
+  });
 });
 
 describe("live preview wiring", () => {

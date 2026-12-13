@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/xeventsy editor redesign: mockup</title>
+<style>
+  /* Admin palette from tailwind.config.ts: midnight, cyan accent, cloud surface. Red only for destructive. */
+  :root {
+    --midnight: #001f26;
+    --ink: #06262f;
+    --cyan: #00d9f5;
+    --cyan-deep: #00b8cf;
+    --aqua: #71efff;
+    --cloud: #f4fbfd;
+    --line: #c7e9ef;
+    --muted: #5a8b93;
+    --white: #ffffff;
+    --danger: #b42318;
+    --ok: #0f7b5f;
+    --radius: 14px;
+    --shadow: 0 20px 60px rgba(0, 31, 38, 0.10);
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--midnight);
+    background: var(--cloud);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--cyan-deep); outline-offset: 2px; }
+
+  /* Mockup chrome: which screen is shown. Not part of the design. */
+  .mock-bar {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 20px; background: var(--midnight); color: var(--aqua);
+    font-size: 12px; font-weight: 700;
+  }
+  .mock-bar span { opacity: .7; margin-right: 6px; letter-spacing: .08em; text-transform: uppercase; }
+  .mock-bar button {
+    border: 1px solid rgba(113, 239, 255, .35); background: transparent; color: var(--aqua);
+    border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 12px;
+    transition: background .2s var(--ease);
+  }
+  .mock-bar button[aria-pressed="true"] { background: var(--aqua); color: var(--midnight); }
+
+  .app { display: grid; grid-template-columns: 64px 1fr; min-height: calc(100vh - 44px); }
+  .rail { background: var(--white); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px 0; }
+  .rail i { width: 22px; height: 22px; border-radius: 7px; background: var(--cloud); border: 1px solid var(--line); display: block; }
+  .rail i.on { background: var(--midnight); border-color: var(--midnight); }
+  .rail .avatar { margin-top: auto; width: 34px; height: 34px; border-radius: 50%; background: var(--midnight); color: var(--aqua); font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+
+  main { padding: 28px 36px 60px; min-width: 0; }
+  .screen { display: none; animation: enter .35s var(--ease); }
+  .screen.on { display: block; }
+  @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .eyebrow { font-size: 10px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan-deep); display: flex; align-items: center; gap: 6px; }
+  .eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  h1 { font-size: 28px; font-weight: 900; letter-spacing: -.02em; margin: 4px 0 0; }
+  h2 { font-size: 15px; font-weight: 800; margin: 0; }
+  .sub { color: var(--muted); margin: 4px 0 0; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px;
+    border-radius: 12px; border: 1px solid var(--line); background: var(--white);
+    font-size: 13px; font-weight: 700; transition: border-color .2s, transform .15s var(--ease);
+  }
+  .btn:hover { border-color: var(--cyan); }
+  .btn:active { transform: scale(.98); }
+  .btn.primary { background: var(--midnight); color: var(--aqua); border-color: var(--midnight); }
+  .btn.primary:hover { box-shadow: 0 10px 30px rgba(0, 217, 245, .25); }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.danger { color: var(--danger); }
+  .btn.solid-danger { background: var(--danger); border-color: var(--danger); color: var(--white); }
+  .btn.sm { height: 32px; padding: 0 12px; font-size: 12px; border-radius: 10px; }
+
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 11px; font-weight: 800; background: var(--cloud); border: 1px solid var(--line); color: var(--muted); }
+  .chip.live { background: #e3fbf3; border-color: #b6eedb; color: var(--ok); }
+  .chip.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; }
+  .chip.draft { background: var(--white); }
+  .chip.done { background: var(--cloud); }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  .card { background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+
+  /* ---------- List ---------- */
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+  .filters { display: flex; gap: 6px; margin-bottom: 14px; }
+  .filters button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); font-size: 12px; font-weight: 700; }
+  .filters button.on { background: var(--midnight); color: var(--aqua); border-color: var(--midnight); }
+  .filters b { margin-left: 6px; opacity: .6; }
+
+  .events { display: grid; gap: 10px; }
+  .event {
+    display: grid; grid-template-columns: 64px 1fr auto auto; align-items: center; gap: 18px;
+    padding: 14px 16px; border-radius: 16px; background: var(--white); border: 1px solid var(--line);
+    transition: border-color .2s, transform .2s var(--ease), box-shadow .2s;
+  }
+  .event:hover { border-color: var(--cyan); transform: translateY(-1px); box-shadow: var(--shadow); }
+  .thumb { width: 64px; height: 48px; border-radius: 10px; background: linear-gradient(135deg, var(--midnight), var(--cyan-deep)); display: grid; place-items: center; color: var(--aqua); font-size: 18px; }
+  .thumb.promo { background: linear-gradient(135deg, var(--cyan), var(--aqua)); color: var(--midnight); }
+  .event .title { font-weight: 800; }
+  .event .meta { color: var(--muted); font-size: 12px; margin-top: 2px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .stats { display: flex; gap: 18px; font-size: 12px; color: var(--muted); }
+  .stats b { display: block; color: var(--midnight); font-size: 15px; }
+  .row-actions { display: flex; gap: 6px; }
+  .menu-wrap { position: relative; }
+  .menu { position: absolute; right: 0; top: 38px; z-index: 5; min-width: 170px; padding: 6px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); display: none; }
+  .menu.on { display: block; animation: enter .18s var(--ease); }
+  .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; font-weight: 600; font-size: 13px; }
+  .menu button:hover { background: var(--cloud); }
+  .menu .danger { color: var(--danger); }
+
+  .empty { text-align: center; padding: 56px 20px; }
+  .empty .art { width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 22px; background: var(--cloud); border: 1px solid var(--line); display: grid; place-items: center; font-size: 30px; }
+
+  /* ---------- Dialogs ---------- */
+  .scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0, 31, 38, .42); display: none; align-items: center; justify-content: center; padding: 20px; }
+  .scrim.on { display: flex; animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  .dialog { width: min(640px, 100%); background: var(--white); border-radius: 22px; padding: 26px; box-shadow: 0 30px 90px rgba(0, 31, 38, .3); animation: pop .3s var(--ease); }
+  .dialog.narrow { width: min(420px, 100%); }
+  @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+  .types { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  .type {
+    text-align: left; border: 1.5px solid var(--line); border-radius: 18px; background: var(--white); padding: 0; overflow: hidden;
+    transition: border-color .2s, transform .2s var(--ease), box-shadow .2s;
+  }
+  .type:hover { border-color: var(--cyan); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .type .pic { height: 120px; display: grid; place-items: center; font-size: 40px; background: linear-gradient(135deg, var(--cyan), var(--aqua)); }
+  .type.match .pic { background: linear-gradient(135deg, var(--midnight), var(--cyan-deep)); color: var(--aqua); }
+  .type .txt { padding: 14px 16px 16px; }
+  .type .txt b { display: block; font-size: 15px; }
+  .type .txt span { color: var(--muted); font-size: 12.5px; }
+  .type ul { margin: 10px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
+  .type li::before { content: "✓ "; color: var(--cyan-deep); font-weight: 900; }
+
+  /* ---------- Editor ---------- */
+  .editor-head {
+    position: sticky; top: 44px; z-index: 20;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between;
+    margin: -28px -36px 22px; padding: 14px 36px; background: rgba(244, 251, 253, .92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .editor-head .left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .back { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--white); display: grid; place-items: center; font-weight: 900; }
+  .name-input { border: 0; background: transparent; font-size: 20px; font-weight: 900; letter-spacing: -.01em; min-width: 240px; width: min(420px, 40vw); field-sizing: content; max-width: 560px; padding: 4px 6px; border-radius: 8px; text-overflow: ellipsis; }
+  .name-input:hover, .name-input:focus { background: var(--white); outline: 1px solid var(--line); }
+  .saved { font-size: 12px; color: var(--muted); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .saved::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+  .saved.dirty::before { background: #d08700; }
+  .editor-head .right { display: flex; gap: 8px; align-items: center; }
+
+  .editor { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; align-items: start; }
+  .steps { display: grid; gap: 14px; }
+  .step { padding: 0; overflow: hidden; }
+  .step > header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer; user-select: none; }
+  .num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 900; background: var(--cloud); border: 1px solid var(--line); color: var(--muted); flex: none; transition: all .25s var(--ease); }
+  .step.complete .num { background: var(--midnight); border-color: var(--midnight); color: var(--aqua); }
+  .step > header .hint { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 600; text-align: right; }
+  .step > header .chev { transition: transform .25s var(--ease); color: var(--muted); }
+  .step.open > header .chev { transform: rotate(180deg); }
+  .step .body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease); }
+  .step.open .body { grid-template-rows: 1fr; }
+  .step .body > div { overflow: hidden; }
+  .step .inner { padding: 4px 20px 20px 58px; display: grid; gap: 16px; }
+
+  label.f { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+  label.f small { font-weight: 500; color: var(--muted); font-size: 12px; }
+  .in, select.in, textarea.in { width: 100%; height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--white); outline: none; transition: border-color .2s, box-shadow .2s; }
+  textarea.in { height: auto; padding: 10px 12px; resize: vertical; }
+  .in:focus { border-color: var(--cyan-deep); box-shadow: 0 0 0 4px rgba(0, 217, 245, .15); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .three { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: end; }
+  .vs { font-weight: 900; color: var(--muted); padding-bottom: 11px; }
+
+  .drop { border: 1.5px dashed var(--line); border-radius: 14px; padding: 18px; display: flex; align-items: center; gap: 14px; background: var(--cloud); transition: border-color .2s, background .2s; }
+  .drop:hover { border-color: var(--cyan); background: #ecfbfe; }
+  .drop .ph { width: 72px; height: 54px; border-radius: 10px; background: linear-gradient(135deg, var(--cyan), var(--aqua)); flex: none; }
+  .drop.match .ph { background: linear-gradient(135deg, var(--midnight), var(--cyan-deep)); }
+  .drop b { display: block; }
+  .drop span { color: var(--muted); font-size: 12px; }
+
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .seg button { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); font-size: 12.5px; font-weight: 700; transition: all .2s var(--ease); }
+  .seg button.on { background: var(--midnight); color: var(--aqua); border-color: var(--midnight); }
+  .seg-help { font-size: 12px; color: var(--muted); margin-top: -8px; }
+
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+  .toggle-row b { display: block; font-size: 13px; }
+  .toggle-row span { font-size: 12px; color: var(--muted); }
+  .switch { width: 42px; height: 24px; border-radius: 999px; background: var(--line); border: 0; position: relative; flex: none; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--white); box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .25s var(--ease); }
+  .switch[aria-checked="true"] { background: var(--midnight); }
+  .switch[aria-checked="true"]::after { transform: translateX(18px); }
+  .reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease), opacity .3s; opacity: 0; }
+  .reveal.on { grid-template-rows: 1fr; opacity: 1; }
+  .reveal > div { overflow: hidden; }
+  .reveal .pad { padding-top: 12px; display: grid; gap: 12px; }
+
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .presets button { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px dashed var(--line); background: var(--white); font-size: 12px; font-weight: 700; color: var(--muted); }
+  .presets button:hover { border-color: var(--cyan); color: var(--midnight); }
+  .timeline { display: flex; align-items: center; gap: 0; margin-top: 2px; font-size: 11px; color: var(--muted); font-weight: 700; }
+  .timeline .seg-a, .timeline .seg-b { height: 6px; border-radius: 6px; }
+  .timeline .seg-a { flex: 3; background: var(--cyan); }
+  .timeline .seg-b { flex: 2; background: var(--line); margin-left: 3px; }
+  .tl-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 6px; }
+
+  .checks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .checks label { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .checks input { accent-color: var(--midnight); }
+
+  .advanced summary { cursor: pointer; font-weight: 800; color: var(--muted); font-size: 13px; list-style: none; padding: 6px 0; }
+  .advanced summary::before { content: "＋ "; }
+  .advanced[open] summary::before { content: "－ "; }
+
+  /* ---------- Preview ---------- */
+  .preview { position: sticky; top: 122px; display: grid; gap: 12px; justify-items: center; }
+  .pv-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); }
+  .pv-tabs button { border: 0; background: transparent; height: 28px; padding: 0 11px; border-radius: 999px; font-size: 11.5px; font-weight: 800; color: var(--muted); transition: all .2s var(--ease); }
+  .pv-tabs button.on { background: var(--midnight); color: var(--aqua); }
+  .phone { width: 300px; height: 600px; border-radius: 44px; background: var(--midnight); padding: 10px; box-shadow: 0 30px 80px rgba(0, 31, 38, .25); }
+  .screen-in { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #eef3f5; }
+  .fake-app { padding: 46px 16px; display: grid; gap: 10px; filter: blur(1px); opacity: .7; }
+  .fake-app i { display: block; height: 14px; border-radius: 6px; background: #d4e3e7; }
+  .fake-app i.big { height: 70px; border-radius: 14px; }
+  .modal-dim { position: absolute; inset: 0; background: rgba(0, 31, 38, .45); display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .m-card { width: 100%; background: var(--white); border-radius: 22px; overflow: hidden; animation: pop .35s var(--ease); }
+  .m-hero { height: 130px; background: linear-gradient(135deg, var(--cyan), var(--aqua)); position: relative; display: grid; place-items: center; font-size: 40px; }
+  .m-hero.match { background: linear-gradient(135deg, var(--midnight), var(--cyan-deep)); color: var(--aqua); }
+  .m-close { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.35); color: #fff; font-size: 13px; display: grid; place-items: center; }
+  .m-body { padding: 14px 16px 16px; display: grid; gap: 8px; text-align: center; }
+  .m-body h3 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: -.01em; }
+  .m-body p { margin: 0; font-size: 12.5px; color: #4a6268; }
+  .m-code { border: 1.5px dashed var(--cyan-deep); border-radius: 10px; padding: 8px; font-weight: 900; letter-spacing: .12em; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .m-code small { font-size: 10px; letter-spacing: 0; color: var(--cyan-deep); }
+  .m-btn { height: 40px; border-radius: 999px; background: var(--midnight); color: var(--aqua); font-weight: 800; display: grid; place-items: center; font-size: 13px; }
+  .m-timer { justify-self: center; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--cloud); color: var(--cyan-deep); }
+  .score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+  .score .team { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .score .n { font-size: 26px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .score .n i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); font-size: 14px; display: grid; place-items: center; color: var(--muted); }
+  .bar { height: 8px; border-radius: 6px; background: var(--cloud); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--cyan); }
+  .res-row { display: grid; gap: 4px; text-align: left; font-size: 11.5px; font-weight: 700; }
+  .res-row span { display: flex; justify-content: space-between; }
+  .pv-note { font-size: 12px; color: var(--muted); text-align: center; max-width: 300px; }
+
+  /* ---------- Image only ---------- */
+  .thumb.img { background: center / cover no-repeat url('xeventsy-mock-winter-sale.jpg'); }
+  .drop.has-img { align-items: stretch; }
+  .drop.has-img .ph { width: 96px; height: 120px; background: center / cover no-repeat url('xeventsy-mock-winter-sale.jpg'); }
+  .drop.has-img .meta-col { display: grid; align-content: center; gap: 4px; }
+  .ratio { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .ratio span { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); color: var(--muted); }
+  .ratio span.ok { color: var(--ok); border-color: #b6eedb; background: #e3fbf3; }
+  .img-only { position: absolute; inset: 0; background: rgba(0, 31, 38, .55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; }
+  .img-only img { width: 100%; max-height: 80%; object-fit: contain; border-radius: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.35); animation: pop .4s var(--ease); }
+  .img-only small { color: rgba(255,255,255,.85); font-size: 11px; font-weight: 700; }
+  .types.three-up { grid-template-columns: repeat(3, 1fr); }
+  .type.image .pic { background: center / cover no-repeat url('xeventsy-mock-winter-sale.jpg'); }
+  .dialog.wide { width: min(820px, 100%); }
+
+  /* ---------- Publish checklist ---------- */
+  .check-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+  .check-list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-weight: 600; }
+  .check-list li .dot { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 900; flex: none; }
+  .check-list li.ok .dot { background: var(--midnight); color: var(--aqua); }
+  .check-list li.miss .dot { background: #fff1ef; color: var(--danger); border: 1px solid #f3c7c1; }
+  .check-list li a { margin-left: auto; font-size: 12px; color: var(--cyan-deep); font-weight: 800; text-decoration: none; }
+  .summary { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--cloud); font-size: 12.5px; color: var(--muted); }
+  .summary b { color: var(--midnight); }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px); opacity: 0; z-index: 80; background: var(--midnight); color: var(--aqua); padding: 12px 18px; border-radius: 12px; font-weight: 700; font-size: 13px; transition: all .3s var(--ease); pointer-events: none; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Notes column ---------- */
+  .notes { margin-top: 36px; padding: 22px 24px; }
+  .notes h2 { margin-bottom: 8px; }
+  .notes ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: #2c4a51; }
+
+  @media (max-width: 1100px) { .editor { grid-template-columns: 1fr; } .preview { position: static; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="mock-bar" role="toolbar" aria-label="Mockup screens">
+  <span>Mockup</span>
+  <button type="button" data-go="list" aria-pressed="true">1 · Event list</button>
+  <button type="button" data-go="image" aria-pressed="false">2 · Image only</button>
+  <button type="button" data-go="promo" aria-pressed="false">Promo editor</button>
+  <button type="button" data-go="match" aria-pressed="false">Match giveaway editor</button>
+  <button type="button" data-go="empty" aria-pressed="false">Empty list</button>
+</div>
+
+<div class="app">
+  <nav class="rail" aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i>
+    <div class="avatar">DS</div>
+  </nav>
+
+  <main>
+    <!-- ============ 1. LIST ============ -->
+    <section class="screen on" id="list">
+      <div class="head">
+        <div>
+          <div class="eyebrow">Admin · Events</div>
+          <h1>Event modals</h1>
+          <p class="sub">Promos and giveaways shown inside the app.</p>
+        </div>
+        <button class="btn primary" type="button" data-open="picker">＋ New event</button>
+      </div>
+
+      <div class="filters" role="tablist" aria-label="Filter events">
+        <button class="on" type="button">All<b>5</b></button>
+        <button type="button">Live<b>3</b></button>
+        <button type="button">Scheduled<b>1</b></button>
+        <button type="button">Drafts<b>1</b></button>
+        <button type="button">Ended<b>0</b></button>
+      </div>
+
+      <div class="events">
+        <article class="event">
+          <div class="thumb img" role="img" aria-label="Winter sale image"></div>
+          <div>
+            <div class="title">Winter sale</div>
+            <div class="meta"><span class="chip live">Live</span><span>Image only</span><span>Ends 31 Jan</span><span>Once a day</span></div>
+          </div>
+          <div class="stats"><div><b>2,410</b>shown</div></div>
+          <div class="row-actions">
+            <button class="btn sm" type="button" data-go="image">Edit</button>
+            <div class="menu-wrap">
+              <button class="btn sm" type="button" data-menu aria-label="More actions">⋯</button>
+              <div class="menu"><button type="button">Duplicate</button><button type="button">Archive</button><button type="button" class="danger" data-open="delete">Delete…</button></div>
+            </div>
+          </div>
+        </article>
+        <article class="event">
+          <div class="thumb">⚽</div>
+          <div>
+            <div class="title">World Cup final giveaway</div>
+            <div class="meta"><span class="chip live">Live</span><span>Voting closes in 2d 4h</span><span>Every open until voted</span></div>
+          </div>
+          <div class="stats"><div><b>1,284</b>shown</div><div><b>642</b>votes</div></div>
+          <div class="row-actions">
+            <button class="btn sm" type="button" data-go="match">Edit</button>
+            <button class="btn sm" type="button">Results</button>
+            <div class="menu-wrap">
+              <button class="btn sm" type="button" data-menu aria-label="More actions">⋯</button>
+              <div class="menu"><button type="button">Duplicate</button><button type="button">Archive</button><button type="button" class="danger" data-open="delete">Delete…</button></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="event">
+          <div class="thumb promo">％</div>
+          <div>
+            <div class="title">Summer sale: 20% off Europe</div>
+            <div class="meta"><span class="chip live">Live</span><span>Ends 31 Aug</span><span>Once a day</span></div>
+          </div>
+          <div class="stats"><div><b>3,902</b>shown</div><div><b>411</b>taps</div></div>
+          <div class="row-actions">
+            <button class="btn sm" type="button" data-go="promo">Edit</button>
+            <div class="menu-wrap">
+              <button class="btn sm" type="button" data-menu aria-label="More actions">⋯</button>
+              <div class="menu"><button type="button">Duplicate</button><button type="button">Archive</button><button type="button" class="danger" data-open="delete">Delete…</button></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="event">
+          <div class="thumb promo">✈</div>
+          <div>
+            <div class="title">New: Japan unlimited plans</div>
+            <div class="meta"><span class="chip">Scheduled</span><span>Starts Mon 09:00</span><span>Once</span></div>
+          </div>
+          <div class="stats"><div><b>—</b>shown</div><div><b>—</b>taps</div></div>
+          <div class="row-actions">
+            <button class="btn sm" type="button" data-go="promo">Edit</button>
+            <div class="menu-wrap">
+              <button class="btn sm" type="button" data-menu aria-label="More actions">⋯</button>
+              <div class="menu"><button type="button">Duplicate</button><button type="button">Archive</button><button type="button" class="danger" data-open="delete">Delete…</button></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="event">
+          <div class="thumb">⚽</div>
+          <div>
+            <div class="title">Derby score guess</div>
+            <div class="meta"><span class="chip draft">Draft</span><span>2 things missing to publish</span></div>
+          </div>
+          <div class="stats"><div><b>—</b>shown</div><div><b>—</b>votes</div></div>
+          <div class="row-actions">
+            <button class="btn sm" type="button" data-go="match">Edit</button>
+            <div class="menu-wrap">
+              <button class="btn sm" type="button" data-menu aria-label="More actions">⋯</button>
+              <div class="menu"><button type="button">Duplicate</button><button type="button" class="danger" data-open="delete">Delete…</button></div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="card notes">
+        <h2>What changed on the list</h2>
+        <ol>
+          <li>One <b>New event</b> button opens a type picker: Image only, Promo or Match giveaway.</li>
+          <li>Rows are cards with a thumbnail, a live status chip, the schedule in words and the 2 numbers that matter.</li>
+          <li>Filters by status. Duplicate, Archive and Delete move into a ⋯ menu; Delete always confirms in a modal.</li>
+          <li>Drafts say what is still missing, so nobody has to open them to find out.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ 4. EMPTY ============ -->
+    <section class="screen" id="empty">
+      <div class="head">
+        <div>
+          <div class="eyebrow">Admin · Events</div>
+          <h1>Event modals</h1>
+          <p class="sub">Promos and giveaways shown inside the app.</p>
+        </div>
+      </div>
+      <div class="card empty">
+        <div class="art">📣</div>
+        <h2>No events yet</h2>
+        <p class="sub">Show a promo when people open the app, or run a match score giveaway.</p>
+        <p style="margin-top:18px"><button class="btn primary" type="button" data-open="picker">＋ Create your first event</button></p>
+      </div>
+    </section>
+
+    <!-- ============ IMAGE ONLY EDITOR ============ -->
+    <section class="screen" id="image">
+      <div class="editor-head">
+        <div class="left">
+          <button class="back" type="button" data-go="list" aria-label="Back to events">←</button>
+          <input class="name-input" value="Winter sale" aria-label="Event name (only admins see it)">
+          <span class="chip live">Live</span>
+          <span class="saved" data-saved>Saved</span>
+        </div>
+        <div class="right">
+          <div class="menu-wrap">
+            <button class="btn" type="button" data-menu aria-label="More actions">⋯</button>
+            <div class="menu"><button type="button">Duplicate</button><button type="button">Archive</button><button type="button" class="danger" data-open="delete">Delete…</button></div>
+          </div>
+          <button class="btn" type="button" data-toast="Draft saved">Save draft</button>
+          <button class="btn primary" type="button" data-open="publish">Publish</button>
+        </div>
+      </div>
+
+      <div class="editor">
+        <div class="steps">
+          <article class="card step open complete">
+            <header data-step><span class="num">1</span><h2>The image</h2><span class="hint">winterSales.jpg</span><span class="chev">⌄</span></header>
+            <div class="body"><div><div class="inner">
+              <div class="drop has-img">
+                <div class="ph" role="img" aria-label="Uploaded image"></div>
+                <div class="meta-col">
+                  <b>winterSales.jpg</b>
+                  <span>1080 × 1350 · 4:5 · drop a new image or click to replace</span>
+                  <div class="ratio"><span class="ok">✓ Fits the screen</span><span class="ok">✓ Under 5 MB</span></div>
+                </div>
+              </div>
+              <label class="f">Image description <small>Optional. Read aloud by screen readers, e.g. "Winter sale, 10% off with code SNOW2YOU".</small>
+                <input class="in" value="Winter sale: 10% off with code SNOW2YOU">
+              </label>
+              <p class="sub" style="margin:0;font-size:12.5px">People close it by swiping down or tapping outside it. There are no buttons on an image-only event.</p>
+            </div></div></div>
+          </article>
+
+          <article class="card step complete">
+            <header data-step><span class="num">2</span><h2>When</h2><span class="hint">15 Dec → 31 Jan</span><span class="chev">⌄</span></header>
+            <div class="body"><div><div class="inner">
+              <div class="two">
+                <label class="f">Starts <input class="in" type="datetime-local" value="2026-12-15T09:00"></label>
+                <label class="f">Ends <input class="in" type="datetime-local" value="2027-01-31T23:59"></label>
+              </div>
+              <div class="presets"><button type="button">Start now</button><button type="button">Run 3 days</button><button type="button">Run 7 days</button><button type="button">Run 30 days</button></div>
+            </div></div></div>
+          </article>
+
+          <article class="card step complete">
+            <header data-step><span class="num">3</span><h2>Who sees it, and how often</h2><span class="hint">Everyone · once a day</span><span class="chev">⌄</span></header>
+            <div class="body"><div><div class="inner">
+              <div class="seg" data-seg><button class="on" type="button">iPhone & Android</button><button type="button">iPhone only</button><button type="button">Android only</button></div>
+              <div class="seg" data-seg data-help="i-freq-help">
+                <button type="button" data-h="Shown one time per person.">Once</button>
+                <button class="on" type="button" data-h="At most once every 24 hours per person.">Once a day</button>
+                <button type="button" data-h="Pick how many app opens to wait between shows.">Every few opens</button>
+              </div>
+              <p class="seg-help" id="i-freq-help">At most once every 24 hours per person.</p>
+            </div></div></div>
+          </article>
+        </div>
+
+        <aside class="preview">
+          <div class="phone"><div class="screen-in">
+            <div class="fake-app"><i style="width:60%"></i><i class="big"></i><i></i><i style="width:80%"></i><i class="big"></i></div>
+            <div class="img-only">
+              <img src="xeventsy-mock-winter-sale.jpg" alt="Winter sale: 10% off with code SNOW2YOU">
+              <small>Tap outside to close</small>
+            </div>
+          </div></div>
+          <p class="pv-note">Exactly what the app shows: the image alone, sized to fit the screen.</p>
+        </aside>
+      </div>
+
+      <div class="card notes">
+        <h2>Why this is easier</h2>
+        <ol>
+          <li>For a finished design (like Winter Sale), you upload one image and you're done. No title, text, button or code fields.</li>
+          <li>The upload checks the image straight away: shape (fits the screen) and size, so you don't find out after publishing.</li>
+          <li>Only 3 short sections: image, when, who and how often. "Until closed" isn't offered: the app doesn't record closing an image, so it would show on every app open.</li>
+          <li>The app already supports this: an image-only event shows as the bare rounded image, closed by swiping down or tapping outside. No app update needed.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ 2. PROMO EDITOR ============ -->
+    <section class="screen" id="promo">
+      <div class="editor-head">
+        <div class="left">
+          <button class="back" type="button" data-go="list" aria-label="Back to events">←</button>
+          <input class="name-input" value="Summer sale: 20% off Europe" aria-label="Event name (only admins see it)">
+          <span class="chip live">Live</span>
+          <span class="saved" data-saved>Saved</span>
+        </div>
+        <div class="right">
+          <div class="menu-wrap">
+            <button class="btn" type="button" data-menu aria-label="More actions">⋯</button>
+            <div class="menu"><button type="button">Duplicate</button><button type="button">Archive</button><button type="button" class="danger" data-open="delete">Delete…</button></div>
+          </div>
+          <button class="btn" type="button" data-toast="Draft saved">Save draft</button>
+          <button class="btn primary" type="button" data-open="publish">Publish</button>
+        </div>
+      </div>
+
+      <div class="editor">
+        <div class="steps">
+          <article class="card step open complete">
+            <header data-step><span class="num">1</span><h2>What people see</h2><span class="hint">Image, text, button</span><span class="chev">⌄</span></header>
+            <div class="body"><div><div class="inner">
+              <div class="drop">
+                <div class="ph"></div>
+                <div><b>summer-europe.jpg</b><span>Drop a new image or click to replace · or paste an image URL</span></div>
+              </div>
+              <label class="f">Title
+                <input class="in" data-bind="p-title" value="20% off every Europe plan">
+              </label>
+              <label class="f">Text <small>Optional. Write in English, other languages are translated for you.</small>
+                <textarea class="in" rows="2" data-bind="p-text">Travel all summer with one eSIM. Ends 31 August.</textarea>
+              </label>
+
+              <div class="toggle-row">
+                <div><b>Promo code</b><span>People can copy it from the modal.</span></div>
+                <button class="switch" type="button" role="switch" aria-checked="true" data-reveal="p-code-box" aria-label="Promo code"></button>
+              </div>
+              <div class="reveal on" id="p-code-box"><div><div class="pad">
+                <input class="in" data-bind="p-code" value="SUMMER20" aria-label="Promo code">
+              </div></div></div>
+
+              <div class="toggle-row">
+                <div><b>Button</b><span>Takes people somewhere in the app.</span></div>
+                <button class="switch" type="button" role="switch" aria-checked="true" data-reveal="p-btn-box" aria-label="Button"></button>
+              </div>
+              <div class="reveal on" id="p-btn-box"><div><div class="pad">
+                <div class="two">
+                  <label class="f">Button text <input class="in" data-bind="p-btn" value="See Europe plans"></label>
+                  <label class="f">Opens
+                    <select class="in"><option>Country page: Europe</option><option>Marketplace</option><option>My eSIMs</option><option>A web link…</option><option>Nothing, just closes</option></select>
+                  </label>
+                </div>
+              </div></div></div>
+            </div></div></div>
+          </article>
+
+          <article class="card step complete">
+            <header data-step><span class="num">2</span><h2>When</h2><span class="hint">1 Jul → 31 Aug</span><span class="chev">⌄</span></header>
+            <div class="body"><div><div class="inner">
+              <div class="two">
+                <label class="f">Starts <input class="in" type="datetime-local" value="2026-07-01T09:00"></label>
+                <label class="f">Ends <input class="in" type="datetime-local" value="2026-08-31T23:59"></label>
+              </div>
+              <div class="presets"><button type="button">Start now</button><button type="button">Run 3 days</button><button type="button">Run 7 days</button><button type="button">Run 30 days</button></div>
+              <small class="sub">Times are in your time zone (Europe/Tirane).</small>
+            </div></div></div>
+          </article>
+
+          <article class="card step complete">
+            <header data-step><span class="num">3</span><h2>Who sees it, and how often</h2><span class="hint">Everyone · once a day</span><span class="chev">⌄</span></header>
+            <div class="body"><div><div class="inner">
+              <div class="f" style="font-weight:700">Phones</div>
+              <div class="seg" data-seg><button class="on" type="button">iPhone & Android</button><button type="button">iPhone only</button><button type="button">Android only</button></div>
+              <div class="f" style="font-weight:700">Languages</div>
+              <div class="checks">
+                <label><input type="checkbox" checked> All languages</label>
+                <label><input type="checkbox"> English</label><label><input type="checkbox"> German</label><label><input type="checkbox"> French</label><label><input type="checkbox"> Albanian</label><label><input type="checkbox"> +6 more</label>
+              </div>
+              <div class="f" style="font-weight:700">How often</div>
+              <div class="seg" data-seg data-help="p-freq-help">
+                <button type="button" data-h="Shown one time per person.">Once</button>
+                <button class="on" type="button" data-h="At most once every 24 hours per person.">Once a day</button>
+                <button type="button" data-h="On every app open until the person closes it.">Until closed</button>
+                <button type="button" data-h="Pick how many app opens to wait between shows.">Every few opens</button>
+              </div>
+              <p class="seg-help" id="p-freq-help">At most once every 24 hours per person.</p>
+              <details class="advanced">
+                <summary>Advanced</summary>
+                <div class="inner" style="padding:8px 0 0">
+                  <div class="two">
+                    <label class="f">Priority <small>Higher wins when two events are due at once.</small><input class="in" value="0"></label>
+                    <label class="f">Stop after <small>Max times one person sees it.</small><input class="in" placeholder="No limit"></label>
+                  </div>
+                  <button class="btn sm" type="button">Open the block editor</button>
+                </div>
+              </details>
+            </div></div></div>
+          </article>
+        </div>
+
+        <aside class="preview">
+          <div class="phone"><div class="screen-in">
+            <div class="fake-app"><i style="width:60%"></i><i class="big"></i><i></i><i style="width:80%"></i><i class="big"></i></div>
+            <div class="modal-dim"><div class="m-card">
+              <div class="m-hero">％<span class="m-close">✕</span></div>
+              <div class="m-body">
+                <h3 data-out="p-title">20% off every Europe plan</h3>
+                <p data-out="p-text">Travel all summer with one eSIM. Ends 31 August.</p>
+                <div class="m-code" data-show="p-code-box"><span data-out="p-code">SUMMER20</span><small>Copy</small></div>
+                <div class="m-btn" data-show="p-btn-box" data-out="p-btn">See Europe plans</div>
+              </div>
+            </div></div>
+          </div></div>
+          <p class="pv-note">Live preview. It updates as you type.</p>
+        </aside>
+      </div>
+
+      <div class="card notes">
+        <h2>Why this is easier</h2>
+        <ol>
+          <li>One page with 3 short sections instead of 4 tabs and a block list. Each section header sums up its contents, so a closed section still tells you what's set.</li>
+          <li>Plain fields (title, text, promo code, button) instead of blocks. Toggles add or remove the optional parts, and the preview follows with an animation.</li>
+          <li>"How often" in words, with one line explaining the choice. Priority, view limits and the raw block editor live under Advanced.</li>
+          <li>The event name sits in the header and autosaves. The dot next to it shows saved or unsaved.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ 3. MATCH EDITOR ============ -->
+    <section class="screen" id="match">
+      <div class="editor-head">
+        <div class="left">
+          <button class="back" type="button" data-go="list" aria-label="Back to events">←</button>
+          <input class="name-input" value="World Cup final giveaway" aria-label="Event name (only admins see it)">
+          <span class="chip draft">Draft</span>
+          <span class="saved dirty" data-saved>Unsaved changes</span>
+        </div>
+        <div class="right">
+          <div class="menu-wrap">
+            <button class="btn" type="button" data-menu aria-label="More actions">⋯</button>
+            <div class="menu"><button type="button">Duplicate</button><button type="button" class="danger" data-open="delete">Delete…</button></div>
+          </div>
+          <button class="btn" type="button" data-toast="Draft saved">Save draft</button>
+          <button class="btn primary" type="button" data-open="publish">Publish</button>
+        </div>
+      </div>
+
+      <div class="editor">
+        <div class="steps">
+          <article class="card step open complete">
+            <header data-step><span class="num">1</span><h2>The match</h2><span class="hint">Teams, kickoff, cover</span><span class="chev">⌄</span></header>
+            <div class="body"><div><div class="inner">
+              <div class="three">
+                <label class="f">Home team <input class="in" data-bind="m-home" value="Argentina"></label>
+                <span class="vs">vs</span>
+                <label class="f">Away team <input class="in" data-bind="m-away" value="France"></label>
+              </div>
+              <label class="f">Kickoff <small>Voting closes at kickoff.</small>
+                <input class="in" type="datetime-local" value="2026-12-18T16:00">
+              </label>
+              <div class="drop match">
+                <div class="ph"></div>
+                <div><b>Add a cover image</b><span>Optional. Drop an image here or paste a URL.</span></div>
+              </div>
+            </div></div></div>
+          </article>
+
+          <article class="card step complete">
+            <header data-step><span class="num">2</span><h2>The question</h2><span class="hint">Exact score · 1 point</span><span class="chev">⌄</span></header>
+            <div class="body"><div><div class="inner">
+              <div class="seg" data-seg><button class="on" type="button">Guess the exact score</button><button type="button">Pick the winner</button></div>
+              <label class="f">Headline <input class="in" data-bind="m-title" value="Guess the final score"></label>
+              <label class="f">Prize <small>Shown under the headline.</small><input class="in" data-bind="m-prize" value="Win a free 10GB Europe eSIM"></label>
+            </div></div></div>
+          </article>
+
+          <article class="card step">
+            <header data-step><span class="num">3</span><h2>When</h2><span class="hint">Show results until… not set</span><span class="chev">⌄</span></header>
+            <div class="body"><div><div class="inner">
+              <div class="two">
+                <label class="f">Show from <input class="in" type="datetime-local" value="2026-12-14T09:00"></label>
+                <label class="f">Show results until <input class="in" type="datetime-local"></label>
+              </div>
+              <div>
+                <div class="timeline"><span class="seg-a"></span><span class="seg-b"></span></div>
+                <div class="tl-labels"><span>Show from · 14 Dec</span><span>Kickoff, voting closes · 18 Dec</span><span>Results until · ?</span></div>
+              </div>
+            </div></div></div>
+          </article>
+
+          <article class="card step">
+            <header data-step><span class="num">4</span><h2>Rules & winners</h2><span class="hint">Rules missing</span><span class="chev">⌄</span></header>
+            <div class="body"><div><div class="inner">
+              <label class="f">Rules <small>Opens from "Rules" in the modal.</small>
+                <textarea class="in" rows="4" placeholder="Who can enter, how winners are picked, the prize…"></textarea>
+              </label>
+              <div class="f" style="font-weight:700">Winners are shown to</div>
+              <div class="seg" data-seg><button class="on" type="button">Everyone</button><button type="button">Only the winner</button></div>
+            </div></div></div>
+          </article>
+
+          <article class="card step complete">
+            <header data-step><span class="num">5</span><h2>Who sees it, and how often</h2><span class="hint">Everyone · until they vote</span><span class="chev">⌄</span></header>
+            <div class="body"><div><div class="inner">
+              <div class="seg" data-seg><button class="on" type="button">iPhone & Android</button><button type="button">iPhone only</button><button type="button">Android only</button></div>
+              <div class="seg" data-seg data-help="m-freq-help">
+                <button class="on" type="button" data-h="On every app open until the person votes. Recommended for giveaways.">Until they vote</button>
+                <button type="button" data-h="At most once every 24 hours per person.">Once a day</button>
+                <button type="button" data-h="Shown one time per person.">Once</button>
+              </div>
+              <p class="seg-help" id="m-freq-help">On every app open until the person votes. Recommended for giveaways.</p>
+            </div></div></div>
+          </article>
+        </div>
+
+        <aside class="preview">
+          <div class="pv-tabs" role="tablist" aria-label="Preview state">
+            <button class="on" type="button" data-phase="vote">Before vote</button>
+            <button type="button" data-phase="voted">After vote</button>
+            <button type="button" data-phase="wait">Waiting</button>
+            <button type="button" data-phase="won">Won</button>
+            <button type="button" data-phase="lost">Lost</button>
+          </div>
+          <div class="phone"><div class="screen-in">
+            <div class="fake-app"><i style="width:60%"></i><i class="big"></i><i></i><i style="width:80%"></i><i class="big"></i></div>
+            <div class="modal-dim"><div class="m-card" id="match-card"></div></div>
+          </div></div>
+          <p class="pv-note">Each tab is what a person sees at that moment. You never set this up by hand.</p>
+        </aside>
+      </div>
+
+      <div class="card notes">
+        <h2>Why this is easier</h2>
+        <ol>
+          <li>The 7 giveaway blocks (image, heading, countdown, vote, results, winner, rules) are made from 5 plain sections. Nobody ticks "Visible in" phases.</li>
+          <li>Kickoff is asked once, in the match section, and it sets when voting closes. The timeline shows the whole event at a glance.</li>
+          <li>Section numbers turn dark when a section is complete. The hint on each header says what's missing ("Rules missing").</li>
+          <li>Preview tabs show every state of the giveaway in words people understand: Before vote, After vote, Waiting, Won, Lost.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Type picker -->
+<div class="scrim" id="picker" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+  <div class="dialog wide">
+    <h2 id="picker-title" style="font-size:20px">What do you want to create?</h2>
+    <p class="sub">You can change everything later.</p>
+    <div class="types three-up">
+      <button class="type image" type="button" data-go="image" data-close>
+        <div class="pic" role="img" aria-label="Sample image"></div>
+        <div class="txt"><b>Image only</b><span>Upload one finished image. Nothing else.</span>
+          <ul><li>Just the image, no buttons</li><li>Tap outside to close</li><li>Fastest to set up</li></ul></div>
+      </button>
+      <button class="type" type="button" data-go="promo" data-close>
+        <div class="pic">％</div>
+        <div class="txt"><b>Promo</b><span>Show an offer or news when people open the app.</span>
+          <ul><li>Image and text</li><li>Promo code or button</li><li>Ready in a minute</li></ul></div>
+      </button>
+      <button class="type match" type="button" data-go="match" data-close>
+        <div class="pic">⚽</div>
+        <div class="txt"><b>Match giveaway</b><span>People guess the score, you pick winners.</span>
+          <ul><li>Score or winner guess</li><li>Countdown to kickoff</li><li>Results and winners</li></ul></div>
+      </button>
+    </div>
+    <div class="dialog-actions"><button class="btn ghost" type="button" data-close>Cancel</button></div>
+  </div>
+</div>
+
+<!-- Publish checklist -->
+<div class="scrim" id="publish" role="dialog" aria-modal="true" aria-labelledby="publish-title">
+  <div class="dialog narrow">
+    <h2 id="publish-title" style="font-size:19px">Ready to publish?</h2>
+    <ul class="check-list">
+      <li class="ok"><span class="dot">✓</span>Teams and kickoff set</li>
+      <li class="ok"><span class="dot">✓</span>Question set</li>
+      <li class="miss"><span class="dot">!</span>Set "Show results until"<a href="#" data-close>Fix</a></li>
+      <li class="miss"><span class="dot">!</span>Add the rules text<a href="#" data-close>Fix</a></li>
+    </ul>
+    <div class="summary">Once published it shows to <b>everyone</b>, from <b>14 Dec 09:00</b>, on <b>every app open until they vote</b>.</div>
+    <div class="dialog-actions">
+      <button class="btn ghost" type="button" data-close>Keep editing</button>
+      <button class="btn primary" type="button" disabled style="opacity:.5">Publish</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div class="scrim" id="delete" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+  <div class="dialog narrow">
+    <h2 id="delete-title" style="font-size:19px;color:var(--danger)">Delete event?</h2>
+    <p style="font-weight:700;margin:12px 0 4px">World Cup final giveaway</p>
+    <p class="sub">Deletes it for good, with its stats, votes and winners. This cannot be undone.</p>
+    <div class="dialog-actions">
+      <button class="btn ghost" type="button" data-close>Cancel</button>
+      <button class="btn solid-danger" type="button" data-close data-toast="Deleted">Yes, delete it</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+  // Screen switching
+  function go(id) {
+    $$(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
+    $$(".mock-bar button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.go === id)));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  document.addEventListener("click", (e) => {
+    const goBtn = e.target.closest("[data-go]");
+    if (goBtn) go(goBtn.dataset.go);
+
+    const open = e.target.closest("[data-open]");
+    if (open) { closeMenus(); $("#" + open.dataset.open).classList.add("on"); }
+
+    if (e.target.closest("[data-close]") || e.target.classList.contains("scrim")) {
+      e.preventDefault();
+      $$(".scrim").forEach((s) => s.classList.remove("on"));
+    }
+
+    const t = e.target.closest("[data-toast]");
+    if (t) toast(t.dataset.toast);
+
+    const menuBtn = e.target.closest("[data-menu]");
+    if (menuBtn) {
+      const menu = menuBtn.nextElementSibling;
+      const wasOn = menu.classList.contains("on");
+      closeMenus();
+      menu.classList.toggle("on", !wasOn);
+    } else if (!e.target.closest(".menu")) closeMenus();
+
+    // Accordion sections
+    const head = e.target.closest("[data-step]");
+    if (head) head.parentElement.classList.toggle("open");
+
+    // Segmented controls with a help line
+    const segBtn = e.target.closest("[data-seg] button");
+    if (segBtn) {
+      const seg = segBtn.parentElement;
+      $$("button", seg).forEach((b) => b.classList.toggle("on", b === segBtn));
+      if (seg.dataset.help && segBtn.dataset.h) $("#" + seg.dataset.help).textContent = segBtn.dataset.h;
+      markDirty();
+    }
+
+    // Toggles that reveal a field and its part of the preview
+    const sw = e.target.closest(".switch");
+    if (sw) {
+      const on = sw.getAttribute("aria-checked") !== "true";
+      sw.setAttribute("aria-checked", String(on));
+      $("#" + sw.dataset.reveal).classList.toggle("on", on);
+      $$(`[data-show="${sw.dataset.reveal}"]`).forEach((el) => (el.style.display = on ? "" : "none"));
+      markDirty();
+    }
+
+    const phase = e.target.closest("[data-phase]");
+    if (phase) {
+      $$("[data-phase]").forEach((b) => b.classList.toggle("on", b === phase));
+      renderMatch(phase.dataset.phase);
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { $$(".scrim").forEach((s) => s.classList.remove("on")); closeMenus(); }
+  });
+  function closeMenus() { $$(".menu").forEach((m) => m.classList.remove("on")); }
+
+  let toastTimer;
+  function toast(text) {
+    const el = $("#toast");
+    el.textContent = text;
+    el.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("on"), 1800);
+    $$("[data-saved]").forEach((s) => { s.textContent = "Saved"; s.classList.remove("dirty"); });
+  }
+  function markDirty() {
+    const s = $(".screen.on [data-saved]");
+    if (s) { s.textContent = "Unsaved changes"; s.classList.add("dirty"); }
+  }
+
+  // Live preview bindings
+  const esc = (text) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const val = (key) => { const el = $(`[data-bind="${key}"]`); return el ? esc(el.value.trim()) : ""; };
+  document.addEventListener("input", (e) => {
+    const key = e.target.dataset.bind;
+    if (!key) return;
+    $$(`[data-out="${key}"]`).forEach((out) => (out.textContent = e.target.value || " "));
+    if (key.startsWith("m-")) renderMatch($("[data-phase].on").dataset.phase);
+    markDirty();
+  });
+
+  function renderMatch(phase) {
+    const home = val("m-home") || "Home", away = val("m-away") || "Away";
+    const title = val("m-title"), prize = val("m-prize");
+    const hero = `<div class="m-hero match">⚽<span class="m-close">✕</span></div>`;
+    const bars = `
+      <div class="res-row"><span>${home} wins <b>48%</b></span><div class="bar"><i style="width:48%"></i></div></div>
+      <div class="res-row"><span>Draw <b>21%</b></span><div class="bar"><i style="width:21%"></i></div></div>
+      <div class="res-row"><span>${away} wins <b>31%</b></span><div class="bar"><i style="width:31%"></i></div></div>`;
+    const views = {
+      vote: `<h3>${title}</h3><p>${prize}</p><span class="m-timer">Voting closes in 4d 06h</span>
+        <div class="score"><span class="team">${home}</span><span></span><span class="team">${away}</span>
+        <span class="n"><i>−</i>2<i>+</i></span><span>:</span><span class="n"><i>−</i>1<i>+</i></span></div>
+        <div class="m-btn">Send my guess</div><p style="font-size:11px">Rules ›</p>`,
+      voted: `<h3>Your guess is in</h3><p>${home} 2 : 1 ${away}</p><span class="m-timer">Kickoff in 4d 06h</span>${bars}`,
+      wait: `<h3>Voting closed</h3><p>Winners are picked after the final whistle.</p>${bars}`,
+      won: `<h3>🎉 You won!</h3><p>${prize}. Check your email for the details.</p><div class="m-btn">Claim my prize</div>`,
+      lost: `<h3>Not this time</h3><p>Final score ${home} 3 : 3 ${away}. Thanks for playing!</p>${bars}`
+    };
+    $("#match-card").innerHTML = hero + `<div class="m-body">${views[phase]}</div>`;
+  }
+  renderMatch("vote");
+</script>
+</body>
+</html>

@@ -57,6 +57,7 @@ const jsonCases: JsonCase[] = [
     backendPath: "/admin/event-modals/m1",
     body: { title: "Renamed" }
   },
+  { name: "detail DELETE", module: detail, method: "DELETE", id: "m1", backendPath: "/admin/event-modals/m1" },
   { name: "publish POST", module: publish, method: "POST", id: "m1", backendPath: "/admin/event-modals/m1/publish" },
   { name: "archive POST", module: archive, method: "POST", id: "m1", backendPath: "/admin/event-modals/m1/archive" },
   {

@@ -1,7 +1,7 @@
 // One-click starting points for the /xeventsy editor. Pure: no fetch, no React.
 import { emptyDraft, newBlock, type Block, type BlockType, type EditorDraft, type Phase } from "./eventModal";
 
-export const EVENT_TEMPLATES = ["promo", "match"] as const;
+export const EVENT_TEMPLATES = ["image", "promo", "match"] as const;
 export type EventTemplate = (typeof EVENT_TEMPLATES)[number];
 
 export function parseTemplate(value: string | string[] | undefined): EventTemplate | null {
@@ -9,7 +9,7 @@ export function parseTemplate(value: string | string[] | undefined): EventTempla
   return (EVENT_TEMPLATES as readonly string[]).includes(first ?? "") ? (first as EventTemplate) : null;
 }
 
-const VOTE_FLOW_PHASES: Phase[] = [
+export const VOTE_FLOW_PHASES: Phase[] = [
   "live_unvoted",
   "live_voted",
   "closed_pending",
@@ -45,13 +45,22 @@ function matchGiveaway(): EditorDraft {
   return { ...emptyDraft(), frequency: { mode: "until_voted", n: "", maxImpressions: "" }, blocks };
 }
 
+function imageOnly(): EditorDraft {
+  const blocks: Block[] = [];
+  add(blocks, "image", { visibleIn: ["live"] });
+  return { ...emptyDraft(), frequency: { mode: "daily", n: "", maxImpressions: "" }, blocks };
+}
+
 function promo(): EditorDraft {
   const blocks: Block[] = [];
-  add(blocks, "image");
-  return { ...emptyDraft(), blocks };
+  add(blocks, "heading");
+  add(blocks, "text");
+  add(blocks, "button", { props: { label: { default: "" }, action: { type: "dismiss" }, style: "primary" } });
+  return { ...emptyDraft(), frequency: { mode: "daily", n: "", maxImpressions: "" }, blocks };
 }
 
 export function draftForTemplate(template: EventTemplate | null): EditorDraft {
+  if (template === "image") return imageOnly();
   if (template === "promo") return promo();
   if (template === "match") return matchGiveaway();
   return emptyDraft();

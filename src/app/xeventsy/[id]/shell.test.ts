@@ -102,9 +102,46 @@ describe("editor shell source", () => {
     expect(shell).toContain("router.replace(`/xeventsy/${");
   });
 
-  it("uses inline confirms, never window.confirm or alert", () => {
+  it("confirms in native dialogs, never window.confirm or alert", () => {
     expect(shell).not.toContain("window.confirm");
     expect(shell).not.toContain("alert(");
+    expect(shell).toContain("<dialog");
+    expect(shell).toContain("showModal()");
+    expect(shell).toContain('method: "DELETE"');
+    expect(shell).toContain('router.push("/xeventsy")');
+    for (const name of ["publishRef", "archiveRef", "deleteRef"]) expect(shell).toContain(name);
+  });
+
+  it("wires the publish checklist: Fix opens the section, Publish waits for every item", () => {
+    expect(shell).toContain("publishChecklist(draft, view)");
+    expect(shell).toContain("publishSummary(draft)");
+    expect(shell).toContain("Ready to publish?");
+    expect(shell).toContain("setOpenSection(section)");
+    expect(shell).toContain("section-${section}");
+    expect(shell).toContain("nameRef.current?.focus()");
+    expect(shell).toContain("disabled={!allOk || saving}");
+    expect(shell).toContain("Keep editing");
+  });
+
+  it("routes by kind: detects once on load, simple editors per kind, block editor for custom", () => {
+    expect(shell).toContain("resolveKind(result.data.eventModal.blocks, template)");
+    expect(shell).toContain("kindDetected");
+    expect(shell.match(/detectKind\(/g)).toBeNull();
+    expect(shell).toContain("<ImageEditor");
+    expect(shell).toContain("<PromoEditor");
+    expect(shell).toContain("<MatchEditor");
+    expect(shell).toContain("This event uses custom blocks, so it opens in the block editor.");
+    expect(shell).toContain("Open the block editor");
+    expect(shell).not.toContain("TitleField");
+  });
+
+  it("has an inline name input and the header actions", () => {
+    expect(shell).toContain("Event name (only admins see it)");
+    expect(shell).toContain('placeholder="Name this event"');
+    expect(shell).toContain("maxLength={120}");
+    expect(shell).toContain("Save draft");
+    expect(shell).toContain("Duplicate");
+    expect(shell).toContain("Results");
   });
 
   it("passes the saved resolution to the Results tab and shows the blocks v2 note", () => {
@@ -116,6 +153,7 @@ describe("editor shell source", () => {
   it("tracks unsaved edits and feeds the live preview the draft", () => {
     expect(shell).toContain("setDirty(true)");
     expect(shell).toContain("<PreviewPanel draft={draft}");
+    expect(shell).toContain("kind={view}");
   });
 
   it("uses the admin session and the shared admin shell", () => {
@@ -131,6 +169,15 @@ describe("editor shell review fixes", () => {
   it("Results tab works on the saved blocks, not the unsaved draft", () => {
     expect(shell()).toContain("voteBlocksOf(record?.blocks ?? [])");
   });
+  it("never offers until_dismissed on an image-only event, and offers it on promos", () => {
+    const image = read("editor", "ImageEditor.tsx");
+    const promo = read("editor", "PromoEditor.tsx");
+    const match = read("editor", "MatchEditor.tsx");
+    expect(image).not.toContain("until_dismissed");
+    expect(promo).toContain("until_dismissed");
+    expect(match).toContain("until_voted");
+    expect(match).not.toContain("until_dismissed");
+  });
   it("navigates to a new modal only after save and publish finish", () => {
     const src = shell();
     expect(src).toContain("goToCreated");
@@ -138,5 +185,46 @@ describe("editor shell review fixes", () => {
   });
   it("keeps the unsaved flag when the draft changed during a save", () => {
     expect(shell()).toContain("draftRef.current !== snapshot");
+  });
+});
+
+describe("editor shell kind, block edits and empty blocks", () => {
+  const shell = () => read("editor", "EditorShell.tsx");
+  it("exposes a functional updateBlocks and every editor uses it", () => {
+    expect(shell()).toContain("setDraft((current) => ({ ...current, blocks: fn(current.blocks) }))");
+    for (const name of ["ImageEditor", "PromoEditor", "MatchEditor"]) {
+      const src = read("editor", `${name}.tsx`);
+      expect(src).toContain("updateBlocks");
+      expect(src).not.toMatch(/apply\w+Form\(draft\.blocks/);
+      expect(src).not.toMatch(/onChange\(\{ blocks/);
+    }
+  });
+  it("keeps the kind in the URL for image and promo after the first save", () => {
+    expect(shell()).toContain("?template=${kind}");
+  });
+  it("hides the back button when the blocks no longer fit the simple kind", () => {
+    expect(shell()).toContain("resolveKind(draft.blocks, kind) === kind");
+  });
+  it("only drops empty blocks in the simple forms", () => {
+    expect(shell()).toContain("dropEmptyBlocks");
+    expect(read("editor", "PreviewPanel.tsx")).toContain('dropEmptyBlocks: kind !== "custom"');
+  });
+  it("locks the match question type and points once published", () => {
+    expect(shell()).toContain('record.status !== "draft"');
+    const match = read("editor", "MatchEditor.tsx");
+    expect(match).toContain("Locked once the giveaway is published: votes depend on it.");
+    expect(match).toContain("disabled={locked}");
+  });
+});
+
+describe("image-only closes by tapping outside only", () => {
+  it("has no swipe wording or grab bar", () => {
+    const preview = read("editor", "PhonePreview.tsx");
+    expect(preview).toContain("Tap outside to close");
+    expect(preview).not.toMatch(/swipe/i);
+    expect(preview).not.toContain("h-1 w-10");
+    expect(read("editor", "ImageEditor.tsx")).toContain("People close it by tapping outside it.");
+    expect(read("editor", "ImageEditor.tsx")).not.toMatch(/swip/i);
+    expect(read("page.tsx")).not.toMatch(/swipe/i);
   });
 });

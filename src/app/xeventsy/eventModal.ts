@@ -267,11 +267,51 @@ function parseOptionalNumber(value: string): number | undefined {
 }
 
 /**
+ * Blocks the simple forms create before the admin has filled them in (an image with no picture, a heading or text
+ * with no text, a button with no label). The backend rejects them, so they are left out until filled. An empty promo
+ * code stays: validateDraft reports it.
+ */
+function isEmptyBlock(block: Block): boolean {
+  const props = block.props;
+  switch (block.type) {
+    case "image":
+      return !(typeof props.imageId === "string" && props.imageId !== "") && !(typeof props.url === "string" && props.url !== "");
+    case "heading":
+    case "text":
+      return textOf(props.text).trim() === "";
+    case "button":
+      return textOf(props.label).trim() === "";
+    default:
+      return false;
+  }
+}
+
+function withoutEmptyBlocks(blocks: Block[]): Block[] {
+  return blocks.filter((block) => !isEmptyBlock(block));
+}
+
+/** The backend requires a non-empty alt on every image; an empty one falls back to the event name. */
+function withImageAlts(blocks: Block[], title: string): Block[] {
+  const fallback = title.trim() || "Event image";
+  return blocks.map((block) =>
+    block.type === "image" && textOf(block.props.alt).trim() === ""
+      ? { ...block, props: { ...block.props, alt: { default: fallback } } }
+      : block
+  );
+}
+
+/**
  * `original` is the saved record when updating: a date whose input is unchanged is left out,
  * so a stored value with seconds is not re-sent truncated to the minute (the backend locks
- * the voting dates once a resolution exists).
+ * the voting dates once a resolution exists). Still-empty blocks are dropped (the simple forms create them early),
+ * unless `dropEmptyBlocks` is false, as in the block editor where the admin placed them on purpose.
  */
-export function draftToRequestBody(draft: EditorDraft, original?: EventModalRecord): Record<string, unknown> {
+export function draftToRequestBody(
+  draft: EditorDraft,
+  original?: EventModalRecord,
+  options: { dropEmptyBlocks?: boolean } = {}
+): Record<string, unknown> {
+  const dropEmptyBlocks = options.dropEmptyBlocks ?? true;
   const locales = draft.audience.locales
     .split(",")
     .map((locale) => locale.trim().toLowerCase())
@@ -303,7 +343,7 @@ export function draftToRequestBody(draft: EditorDraft, original?: EventModalReco
     frequency,
     rulesText: rulesText === "" ? null : rulesText,
     winnerVisibility: draft.winnerVisibility,
-    blocks: draft.blocks
+    blocks: withImageAlts(dropEmptyBlocks ? withoutEmptyBlocks(draft.blocks) : draft.blocks, draft.title)
   };
   if (original) {
     for (const key of ["startsAt", "votingClosesAt", "displayUntil"] as const) {
@@ -517,6 +557,8 @@ export function validateDraft(draft: EditorDraft): string[] {
   if (title.length > 120) messages.push("Title must be 120 characters or fewer.");
 
   if (!startsAt) messages.push("Start date is required.");
+  // The backend refuses to publish without an end date.
+  if (!displayUntil) messages.push("End date is required.");
 
   if (startsAt && displayUntil && Date.parse(displayUntil) <= Date.parse(startsAt)) {
     messages.push("Display end must be after the start date.");

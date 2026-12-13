@@ -17,3 +17,8 @@ export async function PUT(request: Request, context: RouteContext) {
   if (!parsed.ok) return NextResponse.json(INVALID_JSON_BODY, { status: 400 });
   return proxyAdminJson(request, `/admin/event-modals/${id}`, { method: "PUT", body: parsed.body });
 }
+
+export async function DELETE(request: Request, context: RouteContext) {
+  const id = encodeURIComponent((await context.params).id);
+  return proxyAdminJson(request, `/admin/event-modals/${id}`, { method: "DELETE" });
+}
