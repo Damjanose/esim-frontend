@@ -237,6 +237,64 @@ describe("draft mapping", () => {
     expect(draftToRequestBody(draft).presentation).toBe("modal");
   });
 
+  it("draftToRequestBody fills an empty image alt with the event name, the backend requires one", () => {
+    const image = (alt: unknown) => ({
+      id: "img",
+      type: "image" as const,
+      props: { imageId: "abc", alt },
+      visibleIn: ["live" as const]
+    });
+    const named = draftToRequestBody(validDraft({ title: "Winter sale", blocks: [image({ default: " " })] }));
+    expect((named.blocks as Array<{ props: { alt: unknown } }>)[0].props.alt).toEqual({ default: "Winter sale" });
+
+    const unnamed = draftToRequestBody(validDraft({ title: "", blocks: [image(undefined)] }));
+    expect((unnamed.blocks as Array<{ props: { alt: unknown } }>)[0].props.alt).toEqual({ default: "Event image" });
+
+    const kept = draftToRequestBody(validDraft({ blocks: [image({ default: "Snow", translations: { de: "Schnee" } })] }));
+    expect((kept.blocks as Array<{ props: { alt: unknown } }>)[0].props.alt).toEqual({
+      default: "Snow",
+      translations: { de: "Schnee" }
+    });
+  });
+
+  it("draftToRequestBody leaves out blocks that are still empty, so a half-filled draft saves", () => {
+    const block = (id: string, type: Block["type"], props: Record<string, unknown>): Block => ({
+      id,
+      type,
+      props,
+      visibleIn: ["live"]
+    });
+    const body = draftToRequestBody(
+      validDraft({
+        blocks: [
+          block("img", "image", { alt: { default: "" } }),
+          block("h", "heading", { text: { default: "  " } }),
+          block("t", "text", { text: { default: "Hello" } }),
+          block("b", "button", { label: { default: "" }, action: { type: "dismiss" } }),
+          block("c", "copy_code", { code: "" }),
+          block("d", "divider", {})
+        ]
+      })
+    );
+    // An empty promo code stays: validateDraft reports it, the admin turned it on.
+    expect((body.blocks as Block[]).map((b) => b.id)).toEqual(["t", "c", "d"]);
+  });
+
+  it("keeps empty blocks when dropEmptyBlocks is false (the block editor)", () => {
+    const make = (id: string, type: Block["type"], props: Record<string, unknown>): Block => ({
+      id,
+      type,
+      props,
+      visibleIn: ["live"]
+    });
+    const blocks = [make("h", "heading", { text: { default: "" } }), make("t", "text", { text: { default: "Hi" } })];
+    const draft = validDraft({ blocks });
+    const kept = draftToRequestBody(draft, undefined, { dropEmptyBlocks: false });
+    expect((kept.blocks as Block[]).map((b) => b.id)).toEqual(["h", "t"]);
+    expect((draftToRequestBody(draft, undefined, { dropEmptyBlocks: true }).blocks as Block[]).map((b) => b.id)).toEqual(["t"]);
+    expect((draftToRequestBody(draft).blocks as Block[]).map((b) => b.id)).toEqual(["t"]);
+  });
+
   it("draftToRequestBody golden case with all fields set", () => {
     const draft = validDraft({
       title: "  Summer  ",
@@ -517,7 +575,10 @@ describe("validateDraft", () => {
       validDraft({ displayUntil: localInput(2026, 11, 30, 10, 0) })
     );
     expect(messages.some((message) => /display|end|until/i.test(message))).toBe(true);
-    expect(validateDraft(validDraft({ displayUntil: "" }))).toEqual([]);
+  });
+
+  it("requires displayUntil, the backend needs it to publish", () => {
+    expect(validateDraft(validDraft({ displayUntil: "" }))).toEqual(["End date is required."]);
   });
 
   it("keeps votingClosesAt inside the start and display window", () => {

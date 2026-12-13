@@ -1,10 +1,11 @@
 // src/app/xeventsy/templates.test.ts
 import { describe, expect, it } from "vitest";
-import { draftForTemplate, parseTemplate } from "./templates";
+import { EVENT_TEMPLATES, VOTE_FLOW_PHASES, draftForTemplate, parseTemplate } from "./templates";
 import { hasVoteBlock, validateDraft, voteBlocksOf } from "./eventModal";
 
 describe("parseTemplate", () => {
-  it("accepts only promo and match", () => {
+  it("accepts only image, promo and match", () => {
+    expect(parseTemplate("image")).toBe("image");
     expect(parseTemplate("promo")).toBe("promo");
     expect(parseTemplate("match")).toBe("match");
     expect(parseTemplate("other")).toBeNull();
@@ -20,12 +21,25 @@ describe("draftForTemplate", () => {
     expect(draft.title).toBe("");
   });
 
-  it("promo is a single image block with no vote", () => {
-    const draft = draftForTemplate("promo");
+  it("image is one live image block, shown daily", () => {
+    const draft = draftForTemplate("image");
     expect(draft.blocks.map((b) => b.type)).toEqual(["image"]);
     expect(draft.blocks[0].visibleIn).toEqual(["live"]);
     expect(hasVoteBlock(draft.blocks)).toBe(false);
-    expect(draft.frequency.mode).toBe("once");
+    expect(draft.frequency.mode).toBe("daily");
+  });
+
+  it("promo is heading, text and a dismiss button, shown daily", () => {
+    const draft = draftForTemplate("promo");
+    expect(draft.blocks.map((b) => b.type)).toEqual(["heading", "text", "button"]);
+    expect(draft.blocks[2].props.action).toEqual({ type: "dismiss" });
+    expect(hasVoteBlock(draft.blocks)).toBe(false);
+    expect(draft.frequency.mode).toBe("daily");
+  });
+
+  it("exports the vote flow phases", () => {
+    expect(VOTE_FLOW_PHASES).toHaveLength(5);
+    expect(EVENT_TEMPLATES).toEqual(["image", "promo", "match"]);
   });
 
   it("match has image, heading, countdown, one exact-score vote, results, winner, rules link", () => {

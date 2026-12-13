@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { describeAction, formatRemaining, percentWidth, type PreviewBlock, type PreviewPayload } from "./preview";
 
-type PhonePreviewProps = { payload: PreviewPayload };
+type PhonePreviewProps = {
+  payload: PreviewPayload;
+  /** Image-only events: show the bare image over a dim backdrop, as the app does. */
+  imageOnly?: boolean;
+};
 
 type Option = { id: string; label: string };
 type ResultsAggregate = {
@@ -261,7 +265,23 @@ function renderBlock(block: PreviewBlock, payload: PreviewPayload, now: number) 
   }
 }
 
-export function PhonePreview({ payload }: PhonePreviewProps) {
+function ImageOnlyScreen({ payload }: { payload: PreviewPayload }) {
+  const image = payload.blocks.find((block) => block.type === "image");
+  const src = image ? imageSource(image.props) : null;
+  return (
+    <div className="flex h-[620px] flex-col items-center justify-center gap-3 rounded-[1.6rem] bg-midnight/70 px-5">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img alt={image ? str(image.props.alt) : ""} className="max-h-[480px] w-full rounded-2xl object-contain" src={src} />
+      ) : (
+        <p className="rounded-2xl bg-white/90 px-4 py-6 text-xs font-semibold text-muted">Image not set</p>
+      )}
+      <p className="text-[11px] font-semibold text-white/80">Tap outside to close</p>
+    </div>
+  );
+}
+
+export function PhonePreview({ payload, imageOnly = false }: PhonePreviewProps) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -269,9 +289,17 @@ export function PhonePreview({ payload }: PhonePreviewProps) {
     return () => window.clearInterval(timer);
   }, []);
 
+  if (imageOnly) {
+    return (
+      <div className="mx-auto w-full max-w-[340px] overflow-hidden rounded-[2.2rem] border-[7px] border-midnight bg-cloud shadow-card">
+        <ImageOnlyScreen payload={payload} />
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto w-full max-w-[320px] overflow-y-auto rounded-[2rem] border-[6px] border-midnight bg-cloud p-4 shadow-card">
-      <div className="max-h-[560px] space-y-3 overflow-y-auto pr-1">
+    <div className="mx-auto w-full max-w-[340px] overflow-y-auto rounded-[2.2rem] border-[7px] border-midnight bg-cloud p-4 shadow-card">
+      <div className="max-h-[620px] min-h-[420px] space-y-3 overflow-y-auto pr-1">
         {payload.blocks.map((block) => (
           <div key={block.id}>{renderBlock(block, payload, now)}</div>
         ))}

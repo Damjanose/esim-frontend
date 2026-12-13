@@ -15,10 +15,10 @@ describe("TitleField", () => {
     expect(markup).toContain("120");
   });
 
-  it("is mounted in the editor shell and writes to the draft title", () => {
+  it("the editor shell has its own inline name input that writes to the draft title", () => {
     const shell = readFileSync("src/app/xeventsy/editor/EditorShell.tsx", "utf8");
 
-    expect(shell).toContain("<TitleField");
+    expect(shell).toContain("Event name (only admins see it)");
     expect(shell).toContain("patchDraft({ title");
   });
 });
