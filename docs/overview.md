@@ -28,6 +28,7 @@ Next.js 15 (App Router, React 19, TypeScript) site serving `https://esim.uplisof
 - This repo currently has no `docs/architecture/` or `docs/decisions/` folder (see this repo's `CLAUDE.md`) — significant structural decisions live in session docs until one is warranted
 
 ## Active work
+- Branch `chore/remove-esimhub-and-mailbox` (2026-12-13, uncommitted) removes the eSIMHub admin UI (`/xsuppliery`, `/xhubpricy`, supplier column/filters, `/bff/admin/providers`) and the `/xmailx` mailbox with `/bff/admin/mail/*`. Ships together with the backend branch of the same name.
 - Branch `feat/event-modals-admin` holds the web admin for event modals (plan: `docs/superpowers/plans/2026-11-18-event-modals-web-plan.md`), uncommitted at the time of writing. The matching backend work is E-SIM backend PR #36.
 - Open before release: a manual pass of the editor against a local backend (set `BACKEND_API_URL`, see f360), and a real resolve and winner-notify run.
 
