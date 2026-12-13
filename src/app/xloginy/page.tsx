@@ -17,7 +17,6 @@ import {
   type ProviderState,
 } from "./dashboard-model";
 
-import { parseProviderParam, purchasesQuery, type ProviderFilter } from "./provider-filter";
 import {
   createProviderChecks,
   requestAdminData,
@@ -54,7 +53,6 @@ export default function AdminDashboardPage() {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [customer, setCustomer] = useState("");
-  const [providerFilter, setProviderFilter] = useState<ProviderFilter>("");
   const [tab, setTab] = useState<Tab>("purchases");
   const [purchasesPage, setPurchasesPage] = useState(1);
   const [usersPage, setUsersPage] = useState(1);
@@ -77,11 +75,6 @@ export default function AdminDashboardPage() {
     [token, handleUnauthorized],
   );
 
-  // /xsuppliery links here as /xloginy?provider=esimhub.
-  useEffect(() => {
-    setProviderFilter(parseProviderParam(window.location.search));
-  }, []);
-
   useEffect(() => {
     const timer = setTimeout(() => {
       setSearch(query.trim());
@@ -102,15 +95,17 @@ export default function AdminDashboardPage() {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    const params = purchasesQuery({
-      purchasesPage,
-      usersPage,
-      otpPage,
-      month,
-      search,
-      customer,
-      provider: providerFilter,
+    const params = new URLSearchParams({
+      purchasesPage: String(purchasesPage),
+      purchasesPageSize: "10",
+      usersPage: String(usersPage),
+      usersPageSize: "10",
+      otpPage: String(otpPage),
+      otpPageSize: "10",
     });
+    if (month) params.set("month", month);
+    if (search) params.set("q", search);
+    if (customer) params.set("userEmail", customer);
     void (async () => {
       try {
         const data = await requestAdminData<Dashboard>(
@@ -141,7 +136,6 @@ export default function AdminDashboardPage() {
     month,
     search,
     customer,
-    providerFilter,
     purchasesPage,
     usersPage,
     otpPage,
@@ -386,19 +380,6 @@ export default function AdminDashboardPage() {
                                 placeholder="Search customer, package or destination…"
                               />
                             </label>
-                            <select
-                              aria-label="Supplier"
-                              className="h-10 rounded-xl border border-outline bg-white px-3 text-sm text-brandInk outline-none focus-visible:ring-2 focus-visible:ring-brandBlue"
-                              value={providerFilter}
-                              onChange={(event) => {
-                                setProviderFilter(event.target.value as ProviderFilter);
-                                setPurchasesPage(1);
-                              }}
-                            >
-                              <option value="">All suppliers</option>
-                              <option value="airalo">Airalo</option>
-                              <option value="esimhub">eSIMHub</option>
-                            </select>
                             {customer ? (
                               <span className="max-w-full break-all rounded-lg bg-brandBlue/10 px-3 py-2 text-xs text-brandBlue">
                                 Customer: {customer}

@@ -14,8 +14,6 @@ export type Earnings = {
 export type Purchase = {
   id: string;
   airaloId: number;
-  /** Supplier of the order. Older backends omit it, so it only shows when present. */
-  provider?: string | null;
   userEmail: string;
   packageId: string;
   packageTitle: string | null;
@@ -29,9 +27,6 @@ export type Purchase = {
   paymentStatus: string | null;
   costCents: number | null;
   costCurrency: string | null;
-  /** Worked out by the backend (sale snapshot when there is one). */
-  profitCents?: number | null;
-  profitCurrency?: string | null;
   providerCreatedAt: string;
   createdAt: string;
 };
