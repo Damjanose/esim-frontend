@@ -6,6 +6,21 @@ export type BuyingCheck = {
   link?: SeoPageLink;
 };
 
+/** Refund wording shown before buying (here and on checkout). Mirrors legal.ts: change both together. */
+export const REFUND_ANSWER =
+  "Plans are prepaid and non-refundable once activated or delivered, unless the plan's terms say otherwise. " +
+  "If the eSIM will not install or connect, contact support with your order details and whether it was installed, and we will review a fix or refund.";
+
+/** Phone-support answer shared with checkout. `place` is e.g. "a Japan plan" or "this plan". */
+export function phoneSupportAnswer(place: string): string {
+  return (
+    `Your phone needs to support eSIM and be carrier-unlocked. Most iPhone XS and later, Google Pixel 3 and later, ` +
+    `and Samsung Galaxy S20 and later models do. Check for an "Add eSIM" option in your settings before you buy ${place}.`
+  );
+}
+
+export const PHONE_SUPPORT_LINK: SeoPageLink = { label: "Which phones support eSIM?", href: "/travel/esim-compatible-phones" };
+
 /**
  * The "Before you buy" checks on every /esim/<slug> page: phone support, your
  * number, hotspot, top-ups and refunds, the terms travelers compare plans on.
@@ -17,10 +32,8 @@ export function destinationBuyingChecks(countryName: string): BuyingCheck[] {
   return [
     {
       question: "Will my phone work with this eSIM?",
-      answer:
-        `Your phone needs to support eSIM and be carrier-unlocked. Most iPhone XS and later, Google Pixel 3 and later, ` +
-        `and Samsung Galaxy S20 and later models do. Check for an "Add eSIM" option in your settings before you buy a ${countryName} plan.`,
-      link: { label: "Which phones support eSIM?", href: "/travel/esim-compatible-phones" }
+      answer: phoneSupportAnswer(`a ${countryName} plan`),
+      link: PHONE_SUPPORT_LINK
     },
     {
       question: "Do I keep my phone number and WhatsApp?",
@@ -44,9 +57,7 @@ export function destinationBuyingChecks(countryName: string): BuyingCheck[] {
     },
     {
       question: "What if the eSIM does not work?",
-      answer:
-        "Plans are prepaid and non-refundable once activated or delivered, unless the plan's terms say otherwise. " +
-        "If the eSIM will not install or connect, contact support with your order details and whether it was installed, and we will review a fix or refund.",
+      answer: REFUND_ANSWER,
       link: { label: "Help and refunds", href: "/support" }
     }
   ];
