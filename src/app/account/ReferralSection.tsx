@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
 import { formatDate } from "@/lib/accountEsims";
-import { trackWebEvent } from "@/lib/analytics-events";
+import { copyReferralLink, shareReferralLink } from "@/lib/referral/share";
 import { formatMoney } from "@/lib/insights/format";
 import type { ReferralAccount } from "@/lib/referral/types";
 import { Button } from "../components/Button";
@@ -72,26 +72,17 @@ export function ReferralSection() {
 
   async function copyLink() {
     if (!shareUrl) return;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      trackWebEvent({ type: "referral_share", channel: "copy" });
+    if (await copyReferralLink(shareUrl)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard access can be denied; the link stays selectable on screen.
     }
   }
 
   async function shareLink() {
-    if (typeof navigator.share !== "function") {
-      await copyLink();
-      return;
-    }
-    try {
-      await navigator.share({ title: "eSIM2you", text: `Get an eSIM with my invite code ${code}`, url: shareUrl });
-      trackWebEvent({ type: "referral_share", channel: "share" });
-    } catch {
-      // The user closed the share sheet, or sharing failed: nothing to record.
+    if (!code || !shareUrl) return;
+    if ((await shareReferralLink(code, shareUrl)) === "copied") {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   }
 
