@@ -522,15 +522,31 @@
       "symptom": "Checkout charged a different amount than the total on screen after changing the package, the promo code or the credit switch.",
       "root_cause": "A new price left the previous card payment intent in state, and CardStep still charged that intent. The card and crypto steps also rendered before the quote for the new price had come back.",
       "fix": "A new intent key clears paymentId, card and crypto steps wait for the quote, and starting crypto clears the card intent (f396, f387, f389).",
-      "facts": ["f396", "f387", "f389"],
+      "facts": [
+        "f396",
+        "f387",
+        "f389"
+      ],
       "source": "src/app/checkout/CheckoutWizard.tsx; commit e0244ac"
     },
     {
       "symptom": "Checkout streak line showed a discount that subtracted the credit a second time, so the price lines did not add up to the total.",
       "root_cause": "The quote's finalCustomerPriceCents already has credit taken off, but the streak line is priced before credit, and it was read from that same value.",
       "fix": "useCheckoutQuote adds creditAppliedCents back onto the streak price (f397, f390).",
-      "facts": ["f397", "f390"],
+      "facts": [
+        "f397",
+        "f390"
+      ],
       "source": "src/app/checkout/useCheckoutQuote.ts; commit e0244ac"
+    },
+    {
+      "symptom": "Checkout and /pkg pages never showed a plan's start rule or networks (always the neutral copy), although the API returns activation_policy and networks.",
+      "root_cause": "planIsoCountryCode only read coveredDestinations, but the catalog sends local plans with countries, so no ISO code was found and the country-filtered details request was never made.",
+      "fix": "planIsoCountryCode falls back to option.countries[0].countryCode. Test in src/services/packages.test.ts.",
+      "facts": [
+        "f413"
+      ],
+      "source": "2026-12-15 conversion quick wins, found while checking the new checkout box against the local API"
     }
   ],
   "how_to_use": "Grep symptom text or facts ids here before re-diagnosing an auth/routing/env issue on this app — several past incidents look like 'X is broken' but were single mis-set env values, not code bugs.",
