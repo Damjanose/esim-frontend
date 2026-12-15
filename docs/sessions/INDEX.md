@@ -152,3 +152,4 @@ Focus for this repo is **web**. Sessions should not load mobile or backend feedA
 | 2026-12-13 | [remove eSIMHub and mailbox](2026-12-13_remove-esimhub-and-mailbox.md) | eSIMHub admin UI (PRs #46, #48) reverted and /xmailx mailbox deleted (f401-f402) |
 | 2026-12-13 | [referral always on + referrers](2026-12-13_referral-always-on-referrers.md) | /xreferraly always on, Referrers table with click-to-filter (f403-f404) |
 | 2026-12-13 | [xeventsy simple editor](2026-12-13_xeventsy-simple-editor.md) | Per-type event editor (Image only, Promo, Match) with picker, checklist and dialogs over the same blocks (f406-f407) |
+| 2026-12-15 | [restore admin mailbox](2026-12-15_restore-admin-mailbox.md) | /xmailx mailbox, mail BFF routes and Mail nav entry restored; eSIMHub stays removed (f409) |

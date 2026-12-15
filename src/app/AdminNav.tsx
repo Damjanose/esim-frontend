@@ -12,6 +12,7 @@ import {
   HelpCircle,
   LifeBuoy,
   LogOut,
+  Mail,
   Map,
   Megaphone,
   MessageSquareQuote,
@@ -47,6 +48,7 @@ const adminLinks: Array<{
   { href: "/xactivityy", label: "Activity", full: "User activity", Icon: Activity },
   { href: "/xpartnersy", label: "Partners", full: "Partner program", Icon: Users },
   { href: "/xsupport", label: "Support", full: "Support inbox", Icon: LifeBuoy },
+  { href: "/xmailx", label: "Mail", full: "Mailbox", Icon: Mail },
   { href: "/xtestimonialsy", label: "Quotes", full: "Testimonials", Icon: MessageSquareQuote },
   { href: "/xtripplany", label: "Trips", full: "Trip plans", Icon: Map },
   { href: "/xreferraly", label: "Referrals", full: "Referral program", Icon: Gift },
@@ -59,7 +61,7 @@ const adminLinks: Array<{
 export const adminNavGroups: Array<{ title: string; hrefs: string[] }> = [
   { title: "Growth", hrefs: ["/xinsightsy"] },
   { title: "Money", hrefs: ["/xloginy", "/xpricing", "/xcryptoy", "/xpartnersy", "/xreferraly"] },
-  { title: "People", hrefs: ["/xsupport", "/xactivityy", "/xnotificationy", "/xtestimonialsy"] },
+  { title: "People", hrefs: ["/xsupport", "/xmailx", "/xactivityy", "/xnotificationy", "/xtestimonialsy"] },
   { title: "Product", hrefs: ["/xtripplany", "/xstreaky", "/xtroubley", "/xeventsy"] },
   { title: "System", hrefs: ["/xerrors", "/xversion"] }
 ];
