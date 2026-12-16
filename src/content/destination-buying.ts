@@ -1,3 +1,4 @@
+import { withArticle } from "@/lib/article";
 import type { SeoPageLink } from "./seo-pages";
 
 export type BuyingCheck = {
@@ -32,7 +33,7 @@ export function destinationBuyingChecks(countryName: string): BuyingCheck[] {
   return [
     {
       question: "Will my phone work with this eSIM?",
-      answer: phoneSupportAnswer(`a ${countryName} plan`),
+      answer: phoneSupportAnswer(`${withArticle(countryName)} plan`),
       link: PHONE_SUPPORT_LINK
     },
     {
