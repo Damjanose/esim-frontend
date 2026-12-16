@@ -6,15 +6,17 @@ const read = (path: string) => readFileSync(path, "utf8");
 describe("conversion quick wins wiring", () => {
   it("sends checkout_started to Ahrefs from the checkout page", () => {
     const section = read("src/app/checkout/CheckoutPriceSection.tsx");
-    expect(section).toContain('<AhrefsEvent name="checkout_started"');
+    expect(section).toContain("<TrackEvent event={beginCheckoutEvent} />");
   });
 
   it("sends purchase_completed to Ahrefs once per transaction, with no personal data", () => {
     const conversion = read("src/app/account/[orderId]/PurchaseConversion.tsx");
-    expect(conversion).toContain('sendAhrefsEvent("purchase_completed"');
-    expect(conversion).toContain("claimOnce(`ahrefs_purchase_${transactionId}`)");
-    const call = conversion.slice(conversion.indexOf('sendAhrefsEvent("purchase_completed"'));
-    expect(call.slice(0, call.indexOf(")"))).not.toMatch(/email|transactionId|order/i);
+    expect(conversion).toContain('track({ name: "purchase"');
+    expect(conversion).toContain("claimOnce(`track_purchase_${transactionId}`)");
+    const track = readFileSync("src/lib/track.ts", "utf8");
+    expect(track).toContain("sendAhrefsEvent(event.name, ahrefsProps(event))");
+    // Ahrefs props never include the transaction id.
+    expect(track).toMatch(/case "purchase":\s*return \{ package: event.planId, country: event.country, value: event.value.toFixed\(2\) \};/);
   });
 
   it("shows Before you pay on checkout, after the payment or sign-in block", () => {

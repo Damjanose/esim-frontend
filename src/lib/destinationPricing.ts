@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { getBackendApiUrl } from "./backend";
 import { backendCountryCode, destinationDisplay } from "./esim-routes";
+import { getFromPrice } from "./fromPrice";
 
 export type DestinationOffer = {
   lowPrice: number;
@@ -94,6 +95,7 @@ const MAX_PLANS_PER_DESTINATION = 12;
 function catalogFromPackages(packages: ApiPackage[]): DestinationCatalog {
   const pricesByCode = new Map<string, number[]>();
   const plansByCode = new Map<string, DestinationPlanRow[]>();
+  const fromRowsByCode = new Map<string, { priceNumeric: number; dataNumericGb: number }[]>();
   const coverageByCode = new Map<string, Set<string>>();
   const flags: FlagIndex = {};
   const bestPerGb: BestPerGbIndex = {};
@@ -163,12 +165,19 @@ function catalogFromPackages(packages: ApiPackage[]): DestinationCatalog {
     } else {
       plansByCode.set(code, [row]);
     }
+
+    const pricedRow = { priceNumeric: row.priceNumeric, dataNumericGb: row.dataNumericGb };
+    const fromRows = fromRowsByCode.get(code);
+    if (fromRows) fromRows.push(pricedRow);
+    else fromRowsByCode.set(code, [pricedRow]);
   }
 
   const offers: OfferIndex = {};
   for (const [code, prices] of pricesByCode) {
+    // "from €X" counts plans with at least FROM_PRICE_MIN_GB of data (or unlimited); else the plain minimum.
+    const fromRows = fromRowsByCode.get(code) ?? [];
     offers[code] = {
-      lowPrice: Math.min(...prices),
+      lowPrice: getFromPrice(fromRows) ?? Math.min(...prices),
       highPrice: Math.max(...prices),
       currency: OFFER_CURRENCY,
       offerCount: prices.length

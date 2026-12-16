@@ -2,6 +2,7 @@ import { ArrowRight, CheckCircle2, CircleHelp } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { GaEvent } from "./GaEvent";
+import { TrackEvent } from "./TrackEvent";
 import { MetaEvent } from "./MetaEvent";
 import { metaProductParams } from "@/lib/meta-pixel";
 import { JsonLd } from "./JsonLd";
@@ -74,6 +75,7 @@ export function EsimDestinationPageView({
   heroImage?: DestinationMedia;
 }) {
   const countryName = destinationDisplay[page.slug]?.countryName ?? page.eyebrow;
+  const viewPlanListEvent = { name: "view_plan_list" as const, country: countryName };
   const h1 = destinationH1(page.slug) ?? `eSIM for ${countryName}`;
   // "eSIM for <country>": the country name is the H1's teal accent.
   const accentStart = h1.lastIndexOf(countryName);
@@ -101,6 +103,7 @@ export function EsimDestinationPageView({
     <main className="min-h-screen overflow-x-clip bg-surface text-onSurface">
       {plans.length > 0 ? (
         <>
+          <TrackEvent event={viewPlanListEvent} />
           <GaEvent
             name="view_item"
             params={{
@@ -195,12 +198,12 @@ export function EsimDestinationPageView({
           ) : null}
           <p className="mt-5 max-w-3xl text-base leading-7 text-surface/75 sm:text-lg sm:leading-8">{page.intro}</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            {/* Flat: the best-value row's Buy now is this page's one gradient CTA. */}
-            <LinkButton href="#plans" size="lg" variant="tint">
+            {/* The Buy button is the page's one main action (lit). App Store is secondary, outlined for the dark photo. */}
+            <LinkButton href="#plans" size="lg" variant="lit">
               {offer ? `Buy from €${offer.lowPrice.toFixed(2)}` : "View plans"}
               <ArrowRight aria-hidden="true" size={18} />
             </LinkButton>
-            <LinkButton href={landingContent.appLinks.ios.href} size="lg" variant="tint">
+            <LinkButton href={landingContent.appLinks.ios.href} size="lg" surface="dark" variant="tint">
               {landingContent.appLinks.ios.label}
               <ArrowRight aria-hidden="true" size={18} />
             </LinkButton>
@@ -228,9 +231,8 @@ export function EsimDestinationPageView({
                 </span>
               </div>
               <p className="mt-4 max-w-3xl leading-7 text-onSurfaceVariant">
-                Prices are what eSIM2you currently sells for this destination. We do not claim these
-                are the cheapest on the market. Prefer the lowest-priced row for a short trip, or a
-                higher-data / longer-validity row when that matches your itinerary.
+                Prices are what eSIM2you currently sells for this destination. Prepaid prices in EUR, no hidden fees or roaming charges.
+                Prefer the lowest-priced row for a short trip, or a higher-data / longer-validity row when that matches your itinerary.
               </p>
               {lowestPriced ? (
                 <p className="mt-3 text-sm font-bold text-brandInk">

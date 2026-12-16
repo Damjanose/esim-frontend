@@ -8,6 +8,8 @@ import { Navbar } from "../../components/Navbar";
 import { PlanRow } from "../../components/PlanRow";
 import { SiteFooter } from "../../SiteFooter";
 import { OpenAppActions } from "./OpenAppActions";
+import { PlanDetailsCard } from "./PlanDetailsCard";
+import { RefCodeCapture } from "./RefCodeCapture";
 import { FlagImage } from "@/app/components/FlagImage";
 import { GaEvent } from "@/app/GaEvent";
 import { MetaEvent } from "@/app/MetaEvent";
@@ -89,8 +91,10 @@ export default async function PackageLinkPage({ params }: { params: Promise<{ id
               name="ViewContent"
               params={metaProductParams([plan.id], roundMoney(plan.priceNumeric), GA_CURRENCY)}
             />
+            <RefCodeCapture />
             <div className="mt-6">
               <PlanRow plan={plan} showTitle={false} tags={planRowTags(plan, { position: null })} />
+              <PlanDetailsCard plan={plan} />
               {coverage.length > 1 ? (
                 <p className="mt-3 rounded-[14px] bg-surfaceBright px-4 py-3 text-xs text-onSurfaceVariant">
                   Covers {coverage.length} countries: {coverage.map((country) => country.title).join(", ")}

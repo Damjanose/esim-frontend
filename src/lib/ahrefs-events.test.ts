@@ -17,13 +17,13 @@ afterEach(() => {
 describe("trySendAhrefsEvent", () => {
   it("sends the event name with its props", () => {
     const { win, sendEvent } = fakeWindow();
-    expect(trySendAhrefsEvent(win, "checkout_started", { package: "pkg-1" })).toBe(true);
-    expect(sendEvent).toHaveBeenCalledWith("checkout_started", { props: { package: "pkg-1" } });
+    expect(trySendAhrefsEvent(win, "begin_checkout", { package: "pkg-1" })).toBe(true);
+    expect(sendEvent).toHaveBeenCalledWith("begin_checkout", { props: { package: "pkg-1" } });
   });
 
   it("reports false while the Ahrefs script is not loaded", () => {
     const { win } = fakeWindow("/checkout", false);
-    expect(trySendAhrefsEvent(win, "checkout_started", {})).toBe(false);
+    expect(trySendAhrefsEvent(win, "begin_checkout", {})).toBe(false);
   });
 });
 
@@ -32,7 +32,7 @@ describe("sendAhrefsEvent", () => {
     vi.useFakeTimers();
     const { win } = fakeWindow("/checkout", false);
     const sendEvent = vi.fn();
-    sendAhrefsEvent("purchase_completed", { package: "pkg-1", value: "9.99" }, win);
+    sendAhrefsEvent("purchase", { package: "pkg-1", value: "9.99" }, win);
     expect(sendEvent).not.toHaveBeenCalled();
     win.AhrefsAnalytics = { sendEvent };
     vi.advanceTimersByTime(250);
@@ -44,7 +44,7 @@ describe("sendAhrefsEvent", () => {
   it("gives up after 10 seconds without the script", () => {
     vi.useFakeTimers();
     const { win } = fakeWindow("/checkout", false);
-    sendAhrefsEvent("checkout_started", {}, win);
+    sendAhrefsEvent("begin_checkout", {}, win);
     vi.advanceTimersByTime(10_000);
     const sendEvent = vi.fn();
     win.AhrefsAnalytics = { sendEvent };
@@ -54,7 +54,7 @@ describe("sendAhrefsEvent", () => {
 
   it("never sends from admin x* paths", () => {
     const { win, sendEvent } = fakeWindow("/xinsightsy");
-    sendAhrefsEvent("checkout_started", {}, win);
+    sendAhrefsEvent("begin_checkout", {}, win);
     expect(sendEvent).not.toHaveBeenCalled();
   });
 });

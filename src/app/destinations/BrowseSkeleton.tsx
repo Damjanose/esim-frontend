@@ -10,9 +10,14 @@ const RAIL_PLACEHOLDERS = 8;
  * what replaces them (homepage CLS 0, f192). `inert` + aria-hidden mean
  * nothing in it is focusable or announced.
  */
-export function BrowseSkeleton() {
+/**
+ * Placeholder rows that match the layout on screen. The homepage has no Trending row,
+ * so its skeleton leaves it out and the page does not jump when the data arrives.
+ */
+export function BrowseSkeleton({ variant = "full" }: { variant?: "home" | "full" }) {
   return (
     <div aria-hidden="true" inert>
+      {variant === "full" ? (
       <TileCarousel
         controls={<span className="block h-11 w-[184px] rounded-full bg-surfaceBright" />}
         heading={
@@ -31,6 +36,7 @@ export function BrowseSkeleton() {
           </li>
         ))}
       </TileCarousel>
+      ) : null}
 
       <TileCarousel
         heading={<span className="block h-[22px] w-44 rounded-full bg-surfaceBright" />}

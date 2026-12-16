@@ -38,7 +38,7 @@ describe("SEO content page template", () => {
     expect(source).toContain("Related destinations");
     expect(source).toContain("Plans from €");
     expect(source).toContain("Buy from €");
-    expect(source).toContain("are the cheapest on the market");
+    expect(source).toContain("Prepaid prices in EUR, no hidden fees or roaming charges");
   });
 
   it("shows USD/GBP estimates and the before-you-buy checks on every destination page", () => {
@@ -93,7 +93,8 @@ describe("SEO content page template", () => {
     expect(source).toContain("<PlanPrice plan={plan} />");
     expect(source).toContain("primary={bestValue}");
     expect(source).toContain("href={`/checkout?package=${encodeURIComponent(plan.id)}`}");
-    expect(source.match(/variant="tint"/g)).toHaveLength(2);
+    // The hero's App Store button is the one tint (outline on dark). Buy in the hero is lit (task 10).
+    expect(source.match(/variant="tint"/g)).toHaveLength(1);
     expect(source).not.toContain("text-white");
     expect(source).not.toContain("bg-white");
     expect(source).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);

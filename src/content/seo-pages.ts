@@ -1,3 +1,4 @@
+import { withArticle } from "@/lib/article";
 import { catalogDestinationGroups, catalogDestinations, type CatalogDestination } from "./catalog-destinations";
 import { landingContent } from "./landing";
 import { destinationDisplay } from "@/lib/esim-routes";
@@ -1382,7 +1383,7 @@ function catalogDestinationPage(entry: CatalogDestination): SeoContentPage {
           `when you land in ${place}. Validity is shown on each plan.`
       },
       {
-        question: `Can I buy a ${entry.name} eSIM after I arrive?`,
+        question: `Can I buy ${withArticle(entry.name)} eSIM after I arrive?`,
         answer:
           "Yes, as long as you have Wi-Fi or another data connection to download it. Installing before departure is easier, " +
           "because the eSIM is then ready the moment you land."

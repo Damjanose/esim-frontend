@@ -1,5 +1,7 @@
 "use client";
 
+import { railFromLabel } from "@/lib/fromPrice";
+import Link from "next/link";
 import { ArrowDownUp, ChevronDown, ChevronUp, RefreshCw, Sparkles, WifiOff } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -94,9 +96,19 @@ type DestinationBrowseProps = {
    * default) since a visitor already navigated there to browse.
    */
   autoOpenWizard?: boolean;
+  /**
+   * "home": the homepage shows Popular and Regional rails and a "Browse all" link; the
+   * other rails, the inline destination list and the second Help me choose button are
+   * left out (the hero has its own). "full" (default) is the /destinations page.
+   */
+  variant?: "home" | "full";
 };
 
-export function DestinationBrowse({ urlFilters, autoOpenWizard = false }: DestinationBrowseProps) {
+/** Rails the homepage shows. Other rails stay defined for /destinations. */
+const HOME_RAIL_IDS: ReadonlyArray<keyof PackageGroupOptions> = ["popular", "regional"];
+
+export function DestinationBrowse({ urlFilters, autoOpenWizard = false, variant = "full" }: DestinationBrowseProps) {
+  const isHome = variant === "home";
   const router = useRouter();
   const { setSuggestionModalOpen } = useConsent();
   const [packages, setPackages] = useState<HeroPackageOption[]>([]);
@@ -286,6 +298,7 @@ export function DestinationBrowse({ urlFilters, autoOpenWizard = false }: Destin
           </div>
 
           {/* This section's one gradient primary (spec §3). Arrows, Show all and Try again are flat. */}
+          {isHome ? null : (
           <Button
             className="self-start sm:self-auto"
             disabled={loading}
@@ -295,10 +308,11 @@ export function DestinationBrowse({ urlFilters, autoOpenWizard = false }: Destin
             <Sparkles aria-hidden="true" size={16} />
             Help me choose
           </Button>
+          )}
         </div>
 
         {loading ? (
-          <BrowseSkeleton />
+          <BrowseSkeleton variant={isHome ? "home" : "full"} />
         ) : loadError ? (
           <div className="mt-8 flex flex-col items-center gap-3 rounded-[20px] border border-outline/70 bg-surfaceBright px-6 py-10 text-center">
             <span className="grid h-11 w-11 place-items-center rounded-full border border-outline bg-surface text-onSurfaceVariant">
@@ -318,7 +332,7 @@ export function DestinationBrowse({ urlFilters, autoOpenWizard = false }: Destin
           </div>
         ) : (
           <>
-            {trendingPackages.length > 0 ? (
+            {!isHome && trendingPackages.length > 0 ? (
               <TileCarousel
                 controls={
                   <label className="flex h-11 w-fit items-center gap-2 rounded-full border border-outline bg-surface px-4">
@@ -355,15 +369,16 @@ export function DestinationBrowse({ urlFilters, autoOpenWizard = false }: Destin
               </TileCarousel>
             ) : null}
 
-            {RAILS.map((rail) => {
+            {RAILS.filter((rail) => !isHome || HOME_RAIL_IDS.includes(rail.id)).map((rail) => {
               const items = groups[rail.id];
               if (items.length === 0) return null;
+              const railHeading = railFromLabel(rail.id, items) ?? rail.label;
 
               return (
                 <TileCarousel
-                  heading={<h3 className="font-display text-title-sm text-brandInk">{rail.label}</h3>}
+                  heading={<h3 className="font-display text-title-sm text-brandInk">{railHeading}</h3>}
                   key={rail.id}
-                  label={rail.label}
+                  label={railHeading}
                 >
                   {items.map((pkg) => (
                     <li className="shrink-0 snap-start" key={pkg.id}>
@@ -381,6 +396,16 @@ export function DestinationBrowse({ urlFilters, autoOpenWizard = false }: Destin
               );
             })}
 
+            {isHome ? (
+              <div className="mt-10 text-center">
+                <Link
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-brandBlue/30 px-5 text-sm font-bold text-brandBlue hover:bg-brandBlue/5"
+                  href="/destinations"
+                >
+                  Browse all {allCountries.length} destinations →
+                </Link>
+              </div>
+            ) : (
             <div className="mt-10">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h3 className="font-display text-title-sm text-brandInk">
@@ -440,6 +465,7 @@ export function DestinationBrowse({ urlFilters, autoOpenWizard = false }: Destin
                 </>
               )}
             </div>
+            )}
           </>
         )}
       </div>
