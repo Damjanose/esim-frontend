@@ -91,9 +91,11 @@ describe("referral section", () => {
     expect(referralSection).toContain("Buy your first eSIM to get your invite code.");
   });
 
-  it("records copy and share through the consent-aware tracker", () => {
-    expect(referralSection).toContain('from "@/lib/analytics-events"');
-    expect(referralSection).toContain('trackWebEvent({ type: "referral_share", channel: "copy" })');
-    expect(referralSection).toContain('trackWebEvent({ type: "referral_share", channel: "share" })');
+  it("records copy and share through the consent-aware tracker, via the shared share helpers", () => {
+    expect(referralSection).toContain('from "@/lib/referral/share"');
+    const share = readFileSync("src/lib/referral/share.ts", "utf8");
+    expect(share).toContain('from "@/lib/analytics-events"');
+    expect(share).toContain('trackWebEvent({ type: "referral_share", channel: "copy" })');
+    expect(share).toContain('trackWebEvent({ type: "referral_share", channel: "share" })');
   });
 });

@@ -40,6 +40,7 @@ import { InstallGuides } from "./InstallGuides";
 import { InstallOnIphoneLink } from "./InstallOnIphoneLink";
 import { ProvisioningWatcher } from "./ProvisioningWatcher";
 import { OrderReviewCard } from "./OrderReviewCard";
+import { PostPurchaseInvite } from "./PostPurchaseInvite";
 import { PurchaseConversion, type PurchasedPlan } from "./PurchaseConversion";
 import { TopUpConversion } from "./TopUpConversion";
 import { TopUpPanel, type TopupPackage } from "./TopUpPanel";
@@ -398,6 +399,8 @@ export default async function OrderDetailPage({
               </LinkButton>
             </section>
           </div>
+
+          {isNew === "1" ? <PostPurchaseInvite /> : null}
 
           {topupPackages.length > 0 ? (
             <TopUpPanel

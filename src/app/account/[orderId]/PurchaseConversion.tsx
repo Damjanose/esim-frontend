@@ -11,6 +11,7 @@ import {
   roundMoney,
   trackGaEvent
 } from "@/lib/analytics";
+import { sendAhrefsEvent } from "@/lib/ahrefs-events";
 import { metaProductParams, trackMetaEvent } from "@/lib/meta-pixel";
 import { useConsent } from "../../ConsentManager";
 
@@ -25,7 +26,7 @@ export type PurchasedPlan = {
 } | null;
 
 /**
- * Fires the Google Ads conversion, GA4 `purchase` and Meta `Purchase` once
+ * Fires the Google Ads conversion, GA4 `purchase`, Meta `Purchase` and Ahrefs `purchase_completed` once
  * per order. Rendered only when the checkout return flow lands here with
  * `?new=1`, but that query string survives refreshes, so each is deduped by
  * transaction id in browser storage. The transaction id is the Pokpay payment
@@ -41,6 +42,13 @@ export function PurchaseConversion({
   plan: PurchasedPlan;
 }) {
   const { consent } = useConsent();
+
+  // Ahrefs is cookieless, so this one needs no consent. Package and value only: no personal data.
+  useEffect(() => {
+    if (!claimOnce(`ahrefs_purchase_${transactionId}`)) return;
+    const value = roundMoney(readPendingPurchase(packageId)?.value ?? plan?.priceNumeric ?? 0);
+    sendAhrefsEvent("purchase_completed", { package: packageId, value: value.toFixed(2) });
+  }, [packageId, plan, transactionId]);
 
   useEffect(() => {
     if (consent?.marketing !== true) return;

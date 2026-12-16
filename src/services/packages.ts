@@ -550,9 +550,12 @@ export async function fetchPackageGroups(): Promise<PackageGroupOptions> {
  * catalog endpoints (which take an ISO code, not the slug in `countryCode`). Null for
  * regional/global bundles, which have no single country.
  */
-export function planIsoCountryCode(option: Pick<HeroPackageOption, "filters" | "coveredDestinations">): string | null {
+export function planIsoCountryCode(
+  option: Pick<HeroPackageOption, "filters" | "coveredDestinations" | "countries">
+): string | null {
   if (!option.filters.includes("local")) return null;
-  const code = option.coveredDestinations?.[0]?.countryCode?.trim() ?? "";
+  // The live catalog sends local plans with `countries`; `coveredDestinations` is the older shape.
+  const code = (option.coveredDestinations?.[0]?.countryCode ?? option.countries?.[0]?.countryCode ?? "").trim();
   return /^[A-Za-z]{2}$/.test(code) ? code.toUpperCase() : null;
 }
 

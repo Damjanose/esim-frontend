@@ -239,6 +239,8 @@ describe("plan details", () => {
   it("derives the ISO code only for local plans", () => {
     expect(planIsoCountryCode({ filters: ["local"], coveredDestinations: [{ slug: "us", countryCode: "us", title: "US", aliases: [] }] })).toBe("US");
     expect(planIsoCountryCode({ filters: ["regional"], coveredDestinations: [{ slug: "us", countryCode: "US", title: "US", aliases: [] }] })).toBeNull();
+    // The live catalog sends local plans with `countries`, not `coveredDestinations`.
+    expect(planIsoCountryCode({ filters: ["local"], countries: [{ countryCode: "jp", title: "Japan" }] })).toBe("JP");
     expect(planIsoCountryCode({ filters: ["local"] })).toBeNull();
   });
 });

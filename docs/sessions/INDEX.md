@@ -153,3 +153,4 @@ Focus for this repo is **web**. Sessions should not load mobile or backend feedA
 | 2026-12-13 | [referral always on + referrers](2026-12-13_referral-always-on-referrers.md) | /xreferraly always on, Referrers table with click-to-filter (f403-f404) |
 | 2026-12-13 | [xeventsy simple editor](2026-12-13_xeventsy-simple-editor.md) | Per-type event editor (Image only, Promo, Match) with picker, checklist and dialogs over the same blocks (f406-f407) |
 | 2026-12-15 | [restore admin mailbox](2026-12-15_restore-admin-mailbox.md) | /xmailx mailbox, mail BFF routes and Mail nav entry restored; eSIMHub stays removed (f409) |
+| 2026-12-15 | [conversion quick wins](2026-12-15_conversion-quick-wins.md) | Ahrefs checkout_started/purchase_completed, Before you pay box on checkout, invite on the thank-you page, plan details now load (planIsoCountryCode fix) (f410-f413) |
