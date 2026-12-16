@@ -100,7 +100,9 @@ describe("DestinationBrowse error handling and wizard auto-open wiring", () => {
       expect(source).toContain(`label: "${label}"`);
     }
     // Loading: placeholders in the same carousels and tile boxes (no CLS), hidden from AT.
-    expect(source).toContain("<BrowseSkeleton />");
+    expect(source).toContain('<BrowseSkeleton variant={isHome ? "home" : "full"} />');
+    // The homepage has no Trending row, so its skeleton leaves that row out too.
+    expect(skeleton).toContain('variant === "full"');
     expect(skeleton).toContain("PHOTO_TILE_BOX.trending");
     expect(skeleton).toContain("PHOTO_TILE_BOX.rail");
     expect(skeleton).toContain('<div aria-hidden="true" inert>');
