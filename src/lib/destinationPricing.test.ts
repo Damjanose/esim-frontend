@@ -258,7 +258,8 @@ describe("getPriceIndexRows", () => {
       slug: "japan",
       name: "Japan",
       path: "/esim/japan",
-      fromPrice: 2,
+      // Plans with unknown data (0 GB) are not "from" prices: the cheapest is the 1 GB plan at 4.50.
+      fromPrice: 4.5,
       planCount: 4,
       bestPerGb: { pricePerGb: 2, priceNumeric: 20, dataLabel: "10 GB", durationLabel: "30 days" }
     });
