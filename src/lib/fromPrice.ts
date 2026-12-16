@@ -33,3 +33,19 @@ export function getFilteredFromPrice(
   const prefix = filter === "unlimited" ? "Unlimited" : "30+ days";
   return { label: `${prefix} from €${price.toFixed(2)}`, price };
 }
+
+/**
+ * Heading for a filtered rail (Unlimited or Long stay). The rail's items are the cheapest
+ * qualifying plan per country, so the lowest item price is the rail's "from" price.
+ * Returns null for an empty rail or a rail without a filter.
+ */
+export function railFromLabel(
+  railId: "unlimited" | "longStay" | string,
+  items: readonly { priceNumeric: number }[]
+): string | null {
+  if (railId !== "unlimited" && railId !== "longStay") return null;
+  const prices = items.map((item) => item.priceNumeric).filter((price) => price > 0);
+  if (prices.length === 0) return null;
+  const prefix = railId === "unlimited" ? "Unlimited" : "30+ days";
+  return `${prefix} from €${Math.min(...prices).toFixed(2)}`;
+}

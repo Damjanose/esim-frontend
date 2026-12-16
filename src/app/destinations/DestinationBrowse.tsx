@@ -1,5 +1,6 @@
 "use client";
 
+import { railFromLabel } from "@/lib/fromPrice";
 import Link from "next/link";
 import { ArrowDownUp, ChevronDown, ChevronUp, RefreshCw, Sparkles, WifiOff } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -311,7 +312,7 @@ export function DestinationBrowse({ urlFilters, autoOpenWizard = false, variant 
         </div>
 
         {loading ? (
-          <BrowseSkeleton />
+          <BrowseSkeleton variant={isHome ? "home" : "full"} />
         ) : loadError ? (
           <div className="mt-8 flex flex-col items-center gap-3 rounded-[20px] border border-outline/70 bg-surfaceBright px-6 py-10 text-center">
             <span className="grid h-11 w-11 place-items-center rounded-full border border-outline bg-surface text-onSurfaceVariant">
@@ -371,12 +372,13 @@ export function DestinationBrowse({ urlFilters, autoOpenWizard = false, variant 
             {RAILS.filter((rail) => !isHome || HOME_RAIL_IDS.includes(rail.id)).map((rail) => {
               const items = groups[rail.id];
               if (items.length === 0) return null;
+              const railHeading = railFromLabel(rail.id, items) ?? rail.label;
 
               return (
                 <TileCarousel
-                  heading={<h3 className="font-display text-title-sm text-brandInk">{rail.label}</h3>}
+                  heading={<h3 className="font-display text-title-sm text-brandInk">{railHeading}</h3>}
                   key={rail.id}
-                  label={rail.label}
+                  label={railHeading}
                 >
                   {items.map((pkg) => (
                     <li className="shrink-0 snap-start" key={pkg.id}>

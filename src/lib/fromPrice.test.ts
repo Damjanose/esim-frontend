@@ -39,3 +39,17 @@ describe("getFilteredFromPrice", () => {
     expect(getFilteredFromPrice([plan(2, 3, 7)], "unlimited")).toBeNull();
   });
 });
+
+describe("railFromLabel", () => {
+  it("labels the unlimited and long-stay rails with their lowest item price", async () => {
+    const { railFromLabel } = await import("./fromPrice");
+    expect(railFromLabel("unlimited", [{ priceNumeric: 9.5 }, { priceNumeric: 8.5 }])).toBe("Unlimited from €8.50");
+    expect(railFromLabel("longStay", [{ priceNumeric: 5.5 }])).toBe("30+ days from €5.50");
+  });
+
+  it("leaves other rails and empty rails unlabelled", async () => {
+    const { railFromLabel } = await import("./fromPrice");
+    expect(railFromLabel("popular", [{ priceNumeric: 4 }])).toBeNull();
+    expect(railFromLabel("unlimited", [])).toBeNull();
+  });
+});
