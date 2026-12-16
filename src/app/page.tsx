@@ -48,12 +48,13 @@ export default async function Home() {
 
       <Navbar />
       <Hero />
-      <DestinationBrowse urlFilters={{}} />
-      <TopDestinationLinks />
+      <DestinationBrowse urlFilters={{}} variant="home" />
       <HowItWorks />
       <Testimonials items={testimonials} />
       <TrustAndFaq />
       <PartnerBand />
+      {/* Internal links to the /esim money pages: kept for SEO, just above the footer. */}
+      <TopDestinationLinks />
       <SiteFooter />
     </main>
   );
