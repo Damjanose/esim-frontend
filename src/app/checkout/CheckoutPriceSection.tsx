@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { LogIn } from "lucide-react";
 import type { HeroPackageOption } from "@/services/packages";
 import { LinkButton } from "@/app/components/Button";
-import { AhrefsEvent } from "@/app/AhrefsEvent";
+import { TrackEvent } from "@/app/TrackEvent";
 import { GaEvent } from "@/app/GaEvent";
 import { MetaEvent } from "@/app/MetaEvent";
 import { metaProductParams } from "@/lib/meta-pixel";
@@ -68,8 +68,11 @@ export function CheckoutPriceSection({
     [plan]
   );
 
-  // Package id only: Ahrefs props never carry personal data.
-  const ahrefsCheckout = useMemo(() => ({ package: plan.id }), [plan.id]);
+  // Plan, country and price only: no personal data.
+  const beginCheckoutEvent = useMemo(
+    () => ({ name: "begin_checkout" as const, planId: plan.id, country: plan.country, value: roundMoney(plan.priceNumeric) }),
+    [plan]
+  );
 
   const initiateCheckout = useMemo(
     () => ({ ...metaProductParams([plan.id], roundMoney(plan.priceNumeric), GA_CURRENCY), num_items: 1 }),
@@ -96,7 +99,7 @@ export function CheckoutPriceSection({
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-12">
       <GaEvent name="begin_checkout" params={beginCheckout} />
-      <AhrefsEvent name="checkout_started" props={ahrefsCheckout} />
+      <TrackEvent event={beginCheckoutEvent} />
       <MetaEvent name="InitiateCheckout" params={initiateCheckout} />
       <OrderSummary
         className="lg:col-start-2 lg:row-start-1"

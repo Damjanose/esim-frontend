@@ -1,7 +1,7 @@
 import { isAdminPath } from "@/lib/meta-pixel";
 
 /** The custom events this site sends to Ahrefs Web Analytics. Register each name in Ahrefs (Tracked events). */
-export type AhrefsEventName = "checkout_started" | "purchase_completed";
+export type AhrefsEventName = "search_destination" | "view_plan_list" | "begin_checkout" | "purchase";
 
 /** Ahrefs props are short strings. Never put an email, order id or payment id here. */
 export type AhrefsProps = Record<string, string>;

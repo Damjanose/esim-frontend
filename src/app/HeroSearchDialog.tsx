@@ -14,6 +14,7 @@ import { ChevronRight, Clock3, Globe2, Search, X } from "lucide-react";
 import { normalizeDestinationValue } from "@/services/packages";
 import { trackWebEvent } from "@/lib/analytics-events";
 import { screenTemplate } from "@/lib/analytics-events/screen";
+import { track } from "@/lib/track";
 import { FlagImage } from "./components/FlagImage";
 
 export type CountryOption = {
@@ -188,6 +189,7 @@ export function HeroSearchDialog({
 
   function select(country: CountryOption) {
     if (navigating) return;
+    track({ name: "search_destination", destination: country.countryCode });
     setPendingCode(country.countryCode);
     onSelect(country);
   }

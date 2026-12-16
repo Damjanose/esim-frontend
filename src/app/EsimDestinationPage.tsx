@@ -2,6 +2,7 @@ import { ArrowRight, CheckCircle2, CircleHelp } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { GaEvent } from "./GaEvent";
+import { TrackEvent } from "./TrackEvent";
 import { MetaEvent } from "./MetaEvent";
 import { metaProductParams } from "@/lib/meta-pixel";
 import { JsonLd } from "./JsonLd";
@@ -74,6 +75,7 @@ export function EsimDestinationPageView({
   heroImage?: DestinationMedia;
 }) {
   const countryName = destinationDisplay[page.slug]?.countryName ?? page.eyebrow;
+  const viewPlanListEvent = { name: "view_plan_list" as const, country: countryName };
   const h1 = destinationH1(page.slug) ?? `eSIM for ${countryName}`;
   // "eSIM for <country>": the country name is the H1's teal accent.
   const accentStart = h1.lastIndexOf(countryName);
@@ -101,6 +103,7 @@ export function EsimDestinationPageView({
     <main className="min-h-screen overflow-x-clip bg-surface text-onSurface">
       {plans.length > 0 ? (
         <>
+          <TrackEvent event={viewPlanListEvent} />
           <GaEvent
             name="view_item"
             params={{
