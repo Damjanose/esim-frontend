@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import Lottie from "lottie-react";
+import { PHONE_SUPPORT_LINK } from "@/content/destination-buying";
 import { usePOK, type PaymentErrorResponse } from "@nebula-ltd/pok-payments-js/react";
 import type { BillingAddress } from "@/app/bff/user/billing-address/route";
 import { Button } from "@/app/components/Button";
@@ -263,6 +265,21 @@ export function CardStep({
             </span>
           ) : null}
         </label>
+      </div>
+
+      <div className="mt-4 space-y-1 text-xs text-onSurfaceVariant">
+        <p>
+          Is my phone compatible?{" "}
+          <Link className="font-bold text-brandBlue underline-offset-2 hover:underline" href={PHONE_SUPPORT_LINK.href}>
+            Check here
+          </Link>
+        </p>
+        <p>
+          Not working? We&apos;ll fix it or refund you if it can&apos;t connect.{" "}
+          <Link className="font-bold text-brandBlue underline-offset-2 hover:underline" href="/terms">
+            See refund policy
+          </Link>
+        </p>
       </div>
 
       {/* Below lg the real Pay button sticks to the bottom of the screen. Sticky is
